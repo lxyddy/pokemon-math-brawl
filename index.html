@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>宝可梦数学大乱斗 · Memphis Math Brawl</title>
+  <link rel="preconnect" href="https://fonts.loli.net" />
+  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Fredoka:wght@500;600;700&family=ZCOOL+KuaiLe&family=JetBrains+Mono:wght@600;800&display=swap" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Decorative Memphis Pop-Art Backdrop -->
+  <div class="memphis-bg" aria-hidden="true">
+    <div class="m-shape m-circle-stripe"></div>
+    <div class="m-shape m-pill-pink"></div>
+    <div class="m-shape m-pill-cyan"></div>
+    <div class="m-shape m-square-yellow"></div>
+    <div class="m-shape m-half-purple"></div>
+    <svg class="m-svg m-squiggle-1" viewBox="0 0 180 60" fill="none">
+      <path d="M8 38 C24 8, 44 8, 60 32 C76 56, 96 56, 112 32 C128 8, 148 8, 172 34" stroke="#FF4D8D" stroke-width="9" stroke-linecap="round"/>
+      <path d="M8 38 C24 8, 44 8, 60 32 C76 56, 96 56, 112 32 C128 8, 148 8, 172 34" stroke="#1C1B29" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 0" transform="translate(3,3)"/>
+    </svg>
+    <svg class="m-svg m-squiggle-2" viewBox="0 0 120 120" fill="none">
+      <polyline points="14,96 34,54 62,74 86,26 108,42" stroke="#00D2D3" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="14,96 34,54 62,74 86,26 108,42" stroke="#1C1B29" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <svg class="m-svg m-triangle-1" viewBox="0 0 100 100" fill="none">
+      <polygon points="50,12 88,84 12,84" fill="#FFD43B" stroke="#1C1B29" stroke-width="5" stroke-linejoin="round"/>
+      <polygon points="50,36 68,72 32,72" fill="#FF7A00" stroke="#1C1B29" stroke-width="3" stroke-linejoin="round"/>
+    </svg>
+    <svg class="m-svg m-triangle-2" viewBox="0 0 90 90" fill="none">
+      <polygon points="15,20 80,15 48,78" fill="#2EE59D" stroke="#1C1B29" stroke-width="5" stroke-linejoin="round"/>
+    </svg>
+    <svg class="m-svg m-cross-1" viewBox="0 0 64 64" fill="none">
+      <path d="M22 10 H42 V22 H54 V42 H42 V54 H22 V42 H10 V22 H22 Z" fill="#9B5DE5" stroke="#1C1B29" stroke-width="4" stroke-linejoin="round"/>
+    </svg>
+    <svg class="m-svg m-donut-1" viewBox="0 0 100 100" fill="none">
+      <circle cx="50" cy="50" r="34" stroke="#3B5BFF" stroke-width="16"/>
+      <circle cx="50" cy="50" r="42" stroke="#1C1B29" stroke-width="4"/>
+      <circle cx="50" cy="50" r="26" stroke="#1C1B29" stroke-width="4"/>
+    </svg>
+  </div>
+
+  <!-- Full-viewport VFX Canvas (beams, lightning, fireballs, confetti) -->
+  <canvas id="vfx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Anime-style Ultimate Move Cut-In Banner -->
+  <div id="ultimate-cutin" class="ultimate-cutin hidden" aria-hidden="true">
+    <div class="cutin-band">
+      <div class="cutin-speedlines"></div>
+      <div class="cutin-content">
+        <div class="cutin-portrait" id="cutin-portrait"></div>
+        <div class="cutin-text">
+          <div class="cutin-tag" id="cutin-tag">⚡ 究极必杀 · 极速暴击！</div>
+          <div class="cutin-move" id="cutin-move">十万伏特·狂暴雷暴!</div>
+          <div class="cutin-sub" id="cutin-sub">COMBO ×3 · 狂暴连击!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <!-- Top Memphis Navigation HUD -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="brand-badge" id="btn-brand-home" title="返回备战大厅">
+          <span class="brand-bolt">⚡</span>
+          <span class="brand-titles">
+            <strong>宝可梦数学大乱斗</strong>
+            <small>MATH BRAWL · 算得越快 · 大招越猛</small>
+          </span>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <div class="hud-pill hud-rank" id="hud-rank-pill" title="当前训练家等级与胜场">
+          <span id="hud-rank-icon">🏅</span>
+          <strong id="hud-rank-text">新手训练家</strong>
+          <span class="hud-wins" id="hud-wins-text">0胜</span>
+        </div>
+
+        <button type="button" class="hud-btn btn-yellow" id="btn-records" title="战绩与徽章墙">
+          <span>🏆 战绩徽章</span>
+        </button>
+        <button type="button" class="hud-btn btn-cyan" id="btn-rules" title="游戏玩法说明">
+          <span>❓ 玩法</span>
+        </button>
+        <button type="button" class="hud-btn btn-white" id="btn-sound" title="开关音效" aria-label="开关音效">
+          <span id="hud-sound-icon">🔊</span>
+        </button>
+        <button type="button" class="hud-btn btn-pink hidden" id="btn-back-lobby" title="返回大厅重新选角">
+          <span>↩ 换角色</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- LOBBY / SETUP VIEW -->
+    <main id="view-lobby" class="view-lobby">
+      <!-- Compact Hero Banner + Preview Versus -->
+      <section class="lobby-hero-card">
+        <div class="hero-copy">
+          <span class="hero-kicker">🎮 孟菲斯街机风 · 儿童速算对战</span>
+          <h1>算得越快，<span class="hl-pink">大招越狂暴</span>！</h1>
+          <p>选好你的宝可梦和挑战对手，答对题目就能发动攻击！<strong>闪电作答</strong>直接触发<strong>究极大招动画 + 狂暴掉血连击</strong>！</p>
+        </div>
+
+        <div class="hero-versus hero-versus-3d" id="hero-versus">
+          <div class="hv3d-stage-wrap">
+            <div id="lobby-3d-stage" class="lobby-3d-stage" title="拖动左/右半区可360°旋转3D宝可梦"></div>
+            <div class="hv3d-vs-float">VS</div>
+            <span class="hv3d-drag-hint">🖱️ 拖动可 360° 旋转查看原版 3D 模型</span>
+          </div>
+
+          <div class="hv3d-meta-row">
+            <div class="hv3d-info hv3d-player">
+              <span class="hv-role">我方出战</span>
+              <strong id="preview-player-name">皮卡丘</strong>
+              <div class="hv-move-tags" id="preview-player-moves"></div>
+            </div>
+
+            <div class="hv3d-center-ctrl">
+              <div class="matchup-badge" id="matchup-badge">⚖️ 公平对决</div>
+              <button type="button" class="btn-mini-random" id="btn-random-matchup" title="随机搭配我方与对手">
+                🎲 随机对阵
+              </button>
+            </div>
+
+            <div class="hv3d-info hv3d-enemy">
+              <span class="hv-role enemy">挑战对手</span>
+              <strong id="preview-enemy-name">杰尼龟</strong>
+              <div class="hv-move-tags" id="preview-enemy-moves"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dual Fighter Pickers -->
+      <section class="fighter-pickers">
+        <div class="panel-card panel-player">
+          <div class="panel-head">
+            <h2>🛡️ 选择我方宝可梦</h2>
+            <span class="panel-tag tag-cyan">10位角色任选</span>
+          </div>
+          <div class="roster-grid" id="player-roster"></div>
+        </div>
+
+        <div class="panel-card panel-enemy">
+          <div class="panel-head">
+            <h2>🔥 选择挑战对手</h2>
+            <button type="button" class="btn-chip-random" id="btn-random-enemy">🎲 随机对手</button>
+          </div>
+          <div class="roster-grid" id="enemy-roster"></div>
+        </div>
+      </section>
+
+      <!-- Rules & Difficulty Deck -->
+      <section class="panel-card panel-config">
+        <div class="config-grid">
+          <!-- Mode & Pace -->
+          <div class="config-col">
+            <div class="config-block">
+              <div class="config-label">⚔️ 对战模式</div>
+              <div class="chip-row" id="battle-mode-group">
+                <button type="button" class="choice-chip is-selected" data-bmode="single">
+                  <strong>1v1 自由单挑</strong>
+                  <small>直接挑战所选对手</small>
+                </button>
+                <button type="button" class="choice-chip" data-bmode="gauntlet">
+                  <strong>🏆 3连道馆车轮战</strong>
+                  <small>连战3位强敌·每胜回血35%</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="config-block">
+              <div class="config-label">⏱️ 出招节奏</div>
+              <div class="chip-row" id="pace-group">
+                <button type="button" class="choice-chip" data-pace="chill">🌱 轻松练习</button>
+                <button type="button" class="choice-chip is-selected" data-pace="normal">⚔️ 标准对战</button>
+                <button type="button" class="choice-chip" data-pace="turbo">🔥 极速狂飙</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Range Tier (10..100) -->
+          <div class="config-col config-wide">
+            <div class="config-block">
+              <div class="config-label">
+                <span>🎯 数字难度档位</span>
+                <span class="config-hint" id="selected-tier-hint">当前：20以内</span>
+              </div>
+              <div class="tier-grid" id="tier-group"></div>
+            </div>
+
+            <div class="config-block">
+              <div class="config-label">🧮 运算类型</div>
+              <div class="op-grid" id="op-group">
+                <button type="button" class="op-chip" data-op="add">➕ 纯加法</button>
+                <button type="button" class="op-chip" data-op="sub">➖ 纯减法</button>
+                <button type="button" class="op-chip is-selected" data-op="addsub">➕➖ 加减混合</button>
+                <button type="button" class="op-chip" data-op="mul">✖️ 乘法挑战</button>
+                <button type="button" class="op-chip" data-op="mixed">🌪️ 全能混合</button>
+              </div>
+            </div>
+
+            <div class="config-block">
+              <div class="config-label">
+                <span>🧩 题型样式（带括号填空）</span>
+                <span class="config-hint hint-purple">部分穿插括号题，如 12 - ( ) = 5</span>
+              </div>
+              <div class="bracket-grid" id="bracket-mode-group">
+                <button type="button" class="bracket-chip" data-bracket="standard">📝 标准算式</button>
+                <button type="button" class="bracket-chip is-selected" data-bracket="mix">🧩 含括号混合</button>
+                <button type="button" class="bracket-chip" data-bracket="bracket">🎯 专练括号题</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="launch-bar">
+          <div class="launch-summary" id="launch-summary">
+            ⚡ 皮卡丘 VS 杰尼龟 · 20以内加减混合 · 1v1单挑
+          </div>
+          <button type="button" class="btn-launch" id="btn-start-battle">
+            <span>⚡ 开始数学大乱斗！</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- BATTLE ARENA VIEW -->
+    <main id="view-battle" class="view-battle hidden">
+      <!-- Top Battle Info Strip -->
+      <div class="arena-meta-strip">
+        <div class="meta-badge" id="battle-stage-badge">⚔️ 自由单挑</div>
+        <div class="meta-badge badge-cyan" id="battle-tier-badge">20以内 · 加减混合</div>
+        <div class="meta-badge badge-yellow hidden" id="battle-combo-badge">🔥 2 连击! +20%</div>
+        <div class="meta-badge badge-pink hidden" id="battle-revenge-badge">💪 错题复仇战</div>
+        <div class="meta-badge badge-right" id="battle-qcount-badge">第 1 题</div>
+      </div>
+
+      <!-- Arena Stage -->
+      <section class="arena-stage arena-has-3d" id="arena-stage">
+        <div class="arena-backdrop-stripes"></div>
+        <!-- Unified Real-Time Three.js 3D Battle Canvas -->
+        <div id="battle-3d-stage" class="battle-3d-stage" aria-hidden="true"></div>
+        <div class="arena-floating-layer" id="floating-dmg-layer"></div>
+
+        <!-- Player Side -->
+        <div class="fighter-zone zone-player" id="zone-player">
+          <div class="status-card card-player" id="player-status-card">
+            <div class="status-top">
+              <div class="name-wrap">
+                <strong id="player-battle-name">皮卡丘</strong>
+                <span class="type-pill" id="player-battle-type">电</span>
+              </div>
+              <div class="hp-numbers">
+                <strong id="player-hp-now">170</strong>
+                <span>/ <span id="player-hp-max">170</span></span>
+              </div>
+            </div>
+            <div class="hp-track" id="player-hp-track">
+              <div class="hp-ghost" id="player-hp-ghost"></div>
+              <div class="hp-fill" id="player-hp-fill"></div>
+              <div class="hp-shine"></div>
+            </div>
+            <div class="energy-row">
+              <span class="energy-label">⚡ 怒气</span>
+              <div class="energy-track">
+                <div class="energy-fill" id="player-energy-fill"></div>
+              </div>
+              <strong class="energy-val" id="player-energy-val">0%</strong>
+            </div>
+          </div>
+
+          <div class="speech-bubble bubble-player hidden" id="bubble-player"></div>
+          <div class="pokemon-stage-slot" id="player-sprite-wrap">
+            <div class="platform platform-player"></div>
+            <div class="aura-ring hidden" id="player-aura"></div>
+            <div class="pokemon-sprite" id="player-sprite"></div>
+          </div>
+        </div>
+
+        <!-- Center Arena Banner -->
+        <div class="arena-center-callout">
+          <div class="turn-move-banner hidden" id="move-banner">
+            <span id="move-banner-tier">究极大招!</span>
+            <strong id="move-banner-name">十万伏特·狂暴雷暴</strong>
+          </div>
+          <div class="arena-vs-coin">VS</div>
+        </div>
+
+        <!-- Enemy Side -->
+        <div class="fighter-zone zone-enemy" id="zone-enemy">
+          <div class="status-card card-enemy" id="enemy-status-card">
+            <div class="status-top">
+              <div class="name-wrap">
+                <strong id="enemy-battle-name">杰尼龟</strong>
+                <span class="type-pill" id="enemy-battle-type">水</span>
+                <span class="adv-pill hidden" id="enemy-adv-pill">克制+15%</span>
+              </div>
+              <div class="hp-numbers">
+                <strong id="enemy-hp-now">170</strong>
+                <span>/ <span id="enemy-hp-max">170</span></span>
+              </div>
+            </div>
+            <div class="hp-track" id="enemy-hp-track">
+              <div class="hp-ghost" id="enemy-hp-ghost"></div>
+              <div class="hp-fill" id="enemy-hp-fill"></div>
+              <div class="hp-shine"></div>
+            </div>
+            <div class="enemy-subrow">
+              <span id="enemy-mood-badge">😎 精神满满</span>
+              <span id="enemy-stage-dots" class="stage-dots"></span>
+            </div>
+          </div>
+
+          <div class="speech-bubble bubble-enemy hidden" id="bubble-enemy"></div>
+          <div class="pokemon-stage-slot" id="enemy-sprite-wrap">
+            <div class="platform platform-enemy"></div>
+            <div class="pokemon-sprite enemy-facing" id="enemy-sprite"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Command Deck: Question + Speed Bar + Numpad -->
+      <section class="command-deck" id="command-deck">
+        <!-- Left: Math Equation & Speed Gauge -->
+        <div class="equation-panel" id="equation-panel">
+          <div class="eq-top-row">
+            <span class="golden-badge hidden" id="golden-badge">🌟 黄金暴击题 ×1.5伤害!</span>
+            <span class="speed-tier-pill tier-ultimate" id="speed-tier-pill">⚡ 究极大招蓄力中!</span>
+            <span class="timer-num" id="timer-num">0.0s</span>
+          </div>
+
+          <!-- Segmented Speed Power Gauge -->
+          <div class="speed-gauge-wrap" title="答得越快，招式越强！">
+            <div class="speed-gauge-zones">
+              <span class="zone z-light">轻击</span>
+              <span class="zone z-small">小招</span>
+              <span class="zone z-med">中招</span>
+              <span class="zone z-ult">⚡大招</span>
+            </div>
+            <div class="speed-gauge-track">
+              <div class="speed-gauge-fill" id="speed-gauge-fill"></div>
+              <div class="speed-gauge-ticks">
+                <i style="left:10%"></i>
+                <i style="left:34%"></i>
+                <i style="left:62%"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Arithmetic Problem (supports both standard and bracket fill-in-the-blank!) -->
+          <div class="equation-box" id="equation-box">
+            <span class="eq-expr" id="eq-before">12 - </span>
+            <span class="eq-paren eq-paren-l hidden" id="eq-paren-l">(</span>
+            <div class="eq-answer" id="eq-answer">?</div>
+            <span class="eq-paren eq-paren-r hidden" id="eq-paren-r">)</span>
+            <span class="eq-expr" id="eq-after"> = 5</span>
+          </div>
+
+          <!-- Quick Feedback & Perks Row -->
+          <div class="eq-bottom-row">
+            <button type="button" class="perk-btn perk-mega" id="btn-mega-burst" disabled>
+              <span>🔥 满怒必杀</span>
+              <small id="mega-burst-sub">怒气满可用</small>
+            </button>
+            <button type="button" class="perk-btn perk-heal" id="btn-potion">
+              <span>🧪 回复药</span>
+              <small id="potion-count">剩 1 次</small>
+            </button>
+            <label class="instant-toggle" title="输入正确数字的瞬间自动出招！">
+              <input type="checkbox" id="chk-instant-fire" checked />
+              <span>⚡ 瞬发</span>
+            </label>
+          </div>
+          <div class="hint-line" id="hint-line">💡 键盘或右侧数字键直接作答，越快大招越猛！</div>
+        </div>
+
+        <!-- Right: Tactile Memphis Numpad -->
+        <div class="numpad-panel">
+          <div class="numpad-grid" id="numpad-grid">
+            <button type="button" class="num-key" data-key="7">7</button>
+            <button type="button" class="num-key" data-key="8">8</button>
+            <button type="button" class="num-key" data-key="9">9</button>
+            <button type="button" class="num-key key-back" data-key="back" aria-label="退格">⌫</button>
+
+            <button type="button" class="num-key" data-key="4">4</button>
+            <button type="button" class="num-key" data-key="5">5</button>
+            <button type="button" class="num-key" data-key="6">6</button>
+            <button type="button" class="num-key key-clear" data-key="clear">清空</button>
+
+            <button type="button" class="num-key" data-key="1">1</button>
+            <button type="button" class="num-key" data-key="2">2</button>
+            <button type="button" class="num-key" data-key="3">3</button>
+            <button type="button" class="num-key key-zero" data-key="0">0</button>
+
+            <button type="button" class="num-key key-submit" data-key="submit">⚡ 出招攻击!</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reusable Memphis Modal -->
+  <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card" id="modal-card">
+      <div class="modal-head">
+        <h2 id="modal-title">战绩与徽章</h2>
+        <button type="button" class="modal-close" id="modal-close-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Local Three.js r147 + Draco (works offline via local server) -->
+  <script src="vendor/three/three.min.js"></script>
+  <script src="vendor/three/DRACOLoader.js"></script>
+  <script src="vendor/three/GLTFLoader.js"></script>
+
+  <!-- Classic script load order -->
+  <script src="js/sound.js"></script>
+  <script src="js/pokemon-data.js"></script>
+  <script src="js/math-engine.js"></script>
+  <script src="js/vfx.js"></script>
+  <script src="js/pokemon-3d.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
