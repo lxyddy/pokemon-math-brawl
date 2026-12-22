@@ -1,18 +1,40 @@
 /* ==========================================================================
-   宝可梦数学大乱斗 · 10 Iconic Pokémon Roster with Custom Memphis-Style SVGs
+   宝可梦数学大乱斗 · 50 Iconic Pokémon Roster & 12 Elemental Types
+   Pre-baked 3D PNG thumbnails in assets/thumbs/{dexId}.png + on-demand .glb
    ========================================================================== */
 
 (function () {
   var INK = '#1C1B29';
 
+  var POKEMON_TYPES = [
+    { id: 'all',      label: '全部', icon: '🌟', color: '#FFD43B' },
+    { id: 'electric', label: '电',   icon: '⚡', color: '#FFD43B' },
+    { id: 'fire',     label: '火',   icon: '🔥', color: '#FF7A00' },
+    { id: 'water',    label: '水',   icon: '💧', color: '#00D2D3' },
+    { id: 'grass',    label: '草',   icon: '🌿', color: '#2EE59D' },
+    { id: 'ice',      label: '冰',   icon: '❄️', color: '#74C0FC' },
+    { id: 'dragon',   label: '龙',   icon: '🐉', color: '#4DABF7' },
+    { id: 'fighting', label: '格斗', icon: '🥊', color: '#FF595E' },
+    { id: 'psychic',  label: '超能', icon: '🔮', color: '#9B5DE5' },
+    { id: 'ghost',    label: '幽灵', icon: '👻', color: '#7E4FD4' },
+    { id: 'dark',     label: '恶',   icon: '🌙', color: '#495057' },
+    { id: 'fairy',    label: '妖精', icon: '🌸', color: '#FF9EC2' },
+    { id: 'normal',   label: '一般', icon: '⭐', color: '#E9C46A' }
+  ];
+
+  // Friendly no-nerf type advantage (+15% bonus only, never penalizes damage)
   var TYPE_ADVANTAGE_MAP = {
-    water: ['fire'],
-    fire: ['grass'],
-    grass: ['water'],
+    water:    ['fire'],
+    fire:     ['grass', 'ice'],
+    grass:    ['water'],
     electric: ['water'],
-    ghost: ['psychic'],
-    psychic: ['ghost'],
-    fairy: ['ghost']
+    ice:      ['dragon', 'grass'],
+    dragon:   ['dragon'],
+    fighting: ['normal', 'ice', 'dark'],
+    psychic:  ['fighting', 'ghost'],
+    ghost:    ['psychic', 'ghost'],
+    dark:     ['psychic', 'ghost'],
+    fairy:    ['dragon', 'fighting', 'dark']
   };
 
   function hasTypeAdvantage(attackerType, defenderType) {
@@ -20,636 +42,374 @@
     return Array.isArray(list) && list.indexOf(defenderType) >= 0;
   }
 
-  var SVGS = {
-    pikachu: function () {
-      return '<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">' +
-        // Lightning tail
-        '<polygon points="32,126 14,96 34,96 22,68 48,74 38,98 54,104 42,130" fill="#FFD43B" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<polygon points="22,68 48,74 44,84 26,80" fill="#C97A2B" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
-        // Left ear
-        '<path d="M62 66 L36 16 L76 48 Z" fill="#FFD43B" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<path d="M46 35 L36 16 L59 34 Z" fill="' + INK + '"/>' +
-        // Right ear
-        '<path d="M116 58 L148 20 L132 72 Z" fill="#FFD43B" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<path d="M134 36 L148 20 L141 44 Z" fill="' + INK + '"/>' +
-        // Body
-        '<ellipse cx="92" cy="126" rx="44" ry="36" fill="#FFD43B" stroke="' + INK + '" stroke-width="5"/>' +
-        // Feet
-        '<ellipse cx="68" cy="158" rx="14" ry="8" fill="#FFD43B" stroke="' + INK + '" stroke-width="4.5"/>' +
-        '<ellipse cx="116" cy="158" rx="14" ry="8" fill="#FFD43B" stroke="' + INK + '" stroke-width="4.5"/>' +
-        // Head
-        '<ellipse cx="96" cy="80" rx="44" ry="36" fill="#FFD43B" stroke="' + INK + '" stroke-width="5"/>' +
-        // Little arms
-        '<ellipse cx="56" cy="120" rx="10" ry="15" transform="rotate(28 56 120)" fill="#FFD43B" stroke="' + INK + '" stroke-width="4"/>' +
-        '<ellipse cx="132" cy="118" rx="10" ry="15" transform="rotate(-24 132 118)" fill="#FFD43B" stroke="' + INK + '" stroke-width="4"/>' +
-        // Eyes
-        '<circle cx="84" cy="76" r="8.5" fill="' + INK + '"/>' +
-        '<circle cx="87" cy="73" r="3.2" fill="#FFFFFF"/>' +
-        '<circle cx="118" cy="76" r="8.5" fill="' + INK + '"/>' +
-        '<circle cx="121" cy="73" r="3.2" fill="#FFFFFF"/>' +
-        // Nose & mouth
-        '<polygon points="102,83 106,83 104,87" fill="' + INK + '"/>' +
-        '<path d="M92 92 Q98 98 104 91 Q110 98 116 92" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"/>' +
-        // Iconic red cheeks with spark highlight
-        '<circle cx="70" cy="92" r="10.5" fill="#FF3B30" stroke="' + INK + '" stroke-width="3"/>' +
-        '<circle cx="128" cy="92" r="10" fill="#FF3B30" stroke="' + INK + '" stroke-width="3"/>' +
-        // Cute lightning spark
-        '<polygon points="150,74 162,56 156,74 168,72 152,96 156,78" fill="#00D2D3" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>' +
-        '</svg>';
-    },
+  function makeBadgeSvg(label, color) {
+    return function () {
+      return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
+        '<circle cx="60" cy="60" r="46" fill="' + (color || '#FFD43B') + '" stroke="' + INK + '" stroke-width="6"/>' +
+        '<path d="M14 60 H106" stroke="' + INK + '" stroke-width="6"/>' +
+        '<circle cx="60" cy="60" r="14" fill="#FFFFFF" stroke="' + INK + '" stroke-width="5"/>' +
+        '<text x="60" y="96" text-anchor="middle" font-size="14" font-weight="900" fill="' + INK + '">' + label + '</text>' +
+      '</svg>';
+    };
+  }
 
-    charizard: function () {
-      return '<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">' +
-        // Left & right wings
-        '<path d="M74 90 L16 40 L28 74 L14 94 L52 114 Z" fill="#FF7A00" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<path d="M68 92 L28 56 L36 78 L26 92 L54 106 Z" fill="#00A8A9" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
-        '<path d="M108 90 L162 42 L150 76 L166 96 L124 114 Z" fill="#FF7A00" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<path d="M114 92 L150 58 L142 78 L152 92 L122 106 Z" fill="#00A8A9" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
-        // Tail with blazing flame
-        '<path d="M58 134 Q30 144 26 116" fill="none" stroke="#FF7A00" stroke-width="14" stroke-linecap="round"/>' +
-        '<path d="M58 134 Q30 144 26 116" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>' +
-        '<path d="M26 118 C10 112 12 90 26 78 C32 92 44 92 38 112 Z" fill="#FF3B30" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
-        '<path d="M26 112 C20 106 20 96 27 89 C32 98 36 100 32 110 Z" fill="#FFD43B"/>' +
-        // Body
-        '<ellipse cx="92" cy="126" rx="40" ry="34" fill="#FF7A00" stroke="' + INK + '" stroke-width="5"/>' +
-        '<ellipse cx="96" cy="130" rx="25" ry="24" fill="#FFE6A8" stroke="' + INK + '" stroke-width="3.5"/>' +
-        // Feet
-        '<ellipse cx="72" cy="158" rx="15" ry="9" fill="#FF7A00" stroke="' + INK + '" stroke-width="4.5"/>' +
-        '<ellipse cx="116" cy="158" rx="15" ry="9" fill="#FF7A00" stroke="' + INK + '" stroke-width="4.5"/>' +
-        // Arms
-        '<path d="M58 114 Q46 124 58 136" fill="none" stroke="#FF7A00" stroke-width="12" stroke-linecap="round"/>' +
-        '<path d="M124 114 Q142 120 132 136" fill="none" stroke="#FF7A00" stroke-width="12" stroke-linecap="round"/>' +
-        // Horns
-        '<polygon points="74,56 58,28 84,48" fill="#FF7A00" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
-        '<polygon points="104,50 116,24 118,56" fill="#FF7A00" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
-        // Head & snout
-        '<ellipse cx="98" cy="74" rx="34" ry="28" fill="#FF7A00" stroke="' + INK + '" stroke-width="5"/>' +
-        '<ellipse cx="122" cy="82" rx="22" ry="14" fill="#FF7A00" stroke="' + INK + '" stroke-width="4"/>' +
-        // Fierce cute eyes
-        '<path d="M84 68 L98 73 L85 78 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="3"/>' +
-        '<circle cx="91" cy="73" r="3" fill="' + INK + '"/>' +
-        '<path d="M112 68 L124 72 L114 78 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="3"/>' +
-        '<circle cx="118" cy="73" r="3" fill="' + INK + '"/>' +
-        // Grin + little fang
-        '<path d="M104 88 Q122 94 134 86" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"/>' +
-        '<polygon points="116,90 120,96 124,90" fill="#FFFFFF" stroke="' + INK + '" stroke-width="1.8"/>' +
-        '</svg>';
-    },
-
-    squirtle: function () {
-      return '<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">' +
-        // Curled blue tail
-        '<path d="M56 130 C24 136 16 96 42 94 C54 94 54 112 42 112" fill="#5CCEFF" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/>' +
-        // Shell behind
-        '<ellipse cx="82" cy="122" rx="38" ry="34" fill="#B5653B" stroke="' + INK + '" stroke-width="5"/>' +
-        '<ellipse cx="82" cy="122" rx="30" ry="26" fill="none" stroke="#8C431E" stroke-width="3"/>' +
-        // Front body & belly plate
-        '<ellipse cx="98" cy="126" rx="32" ry="30" fill="#FFE6A8" stroke="' + INK + '" stroke-width="5"/>' +
-        '<path d="M74 118 H122 M72 132 H124 M98 98 V152" stroke="#D1A666" stroke-width="3"/>' +
-        // Feet
-        '<ellipse cx="76" cy="158" rx="14" ry="9" fill="#5CCEFF" stroke="' + INK + '" stroke-width="4.5"/>' +
-        '<ellipse cx="118" cy="158" rx="14" ry="9" fill="#5CCEFF" stroke="' + INK + '" stroke-width="4.5"/>' +
-        // Arms
-        '<ellipse cx="64" cy="116" rx="11" ry="15" transform="rotate(35 64 116)" fill="#5CCEFF" stroke="' + INK + '" stroke-width="4.5"/>' +
-        '<ellipse cx="134" cy="114" rx="11" ry="15" transform="rotate(-35 134 114)" fill="#5CCEFF" stroke="' + INK + '" stroke-width="4.5"/>' +
-        // Head
-        '<circle cx="98" cy="72" r="36" fill="#5CCEFF" stroke="' + INK + '" stroke-width="5"/>' +
-        // Cool shiny eyes
-        '<ellipse cx="88" cy="70" rx="8" ry="10" fill="' + INK + '"/>' +
-        '<circle cx="90" cy="66" r="3.4" fill="#FFFFFF"/>' +
-        '<ellipse cx="118" cy="70" rx="8" ry="10" fill="' + INK + '"/>' +
-        '<circle cx="120" cy="66" r="3.4" fill="#FFFFFF"/>' +
-        // Rosy cheeks
-        '<ellipse cx="76" cy="82" rx="6.5" ry="4" fill="#FF7AA2"/>' +
-        '<ellipse cx="126" cy="82" rx="6" ry="4" fill="#FF7AA2"/>' +
-        // Smile
-        '<path d="M90 86 Q105 97 120 85" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>' +
-        // Water droplet sparkle
-        '<path d="M148 56 Q160 72 148 80 Q136 72 148 56 Z" fill="#00D2D3" stroke="' + INK + '" stroke-width="3"/>' +
-        '</svg>';
-    },
-
-    bulbasaur: function () {
-      return '<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">' +
-        // Green bulb on back
-        '<path d="M44 102 C36 62 66 28 96 42 C112 24 134 52 122 86 L62 114 Z" fill="#2EE59D" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<path d="M58 96 Q78 60 96 42" fill="none" stroke="#149A62" stroke-width="4" stroke-linecap="round"/>' +
-        '<path d="M84 96 Q98 68 106 46" fill="none" stroke="#149A62" stroke-width="4" stroke-linecap="round"/>' +
-        // Body
-        '<ellipse cx="90" cy="124" rx="48" ry="32" fill="#63D9B9" stroke="' + INK + '" stroke-width="5"/>' +
-        // Legs
-        '<rect x="54" y="138" width="22" height="24" rx="9" fill="#63D9B9" stroke="' + INK + '" stroke-width="4.5"/>' +
-        '<rect x="108" y="138" width="22" height="24" rx="9" fill="#63D9B9" stroke="' + INK + '" stroke-width="4.5"/>' +
-        // Ears
-        '<polygon points="78,72 70,50 96,64" fill="#63D9B9" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
-        '<polygon points="122,68 134,48 140,74" fill="#63D9B9" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
-        // Big head
-        '<ellipse cx="106" cy="96" rx="40" ry="30" fill="#63D9B9" stroke="' + INK + '" stroke-width="5"/>' +
-        // Spots
-        '<polygon points="84,82 94,76 92,88" fill="#1F8A70"/>' +
-        '<circle cx="122" cy="80" r="5" fill="#1F8A70"/>' +
-        // Red eyes
-        '<ellipse cx="92" cy="96" rx="8" ry="9" fill="#FF4D6D" stroke="' + INK + '" stroke-width="3.5"/>' +
-        '<circle cx="94" cy="93" r="3" fill="#FFFFFF"/>' +
-        '<ellipse cx="124" cy="96" rx="8" ry="9" fill="#FF4D6D" stroke="' + INK + '" stroke-width="3.5"/>' +
-        '<circle cx="126" cy="93" r="3" fill="#FFFFFF"/>' +
-        // Wide happy mouth
-        '<path d="M88 112 Q108 124 128 110" fill="#FF8FA3" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"/>' +
-        // Floating razor leaf
-        '<path d="M26 56 Q44 40 54 58 Q36 68 26 56 Z" fill="#2EE59D" stroke="' + INK + '" stroke-width="3"/>' +
-        '</svg>';
-    },
-
-    eevee: function () {
-      return '<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">' +
-        // Fluffy bushy tail
-        '<path d="M62 126 C20 124 14 78 44 68 C52 84 68 92 70 116 Z" fill="#C98A4B" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<path d="M24 90 C22 76 32 68 44 68 C48 78 44 90 36 96 Z" fill="#FFF3D6" stroke="' + INK + '" stroke-width="3"/>' +
-        // Tall fox ears
-        '<path d="M74 68 L48 16 L90 52 Z" fill="#C98A4B" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<path d="M70 58 L56 29 L82 50 Z" fill="#5A3921"/>' +
-        '<path d="M116 64 L144 18 L134 72 Z" fill="#C98A4B" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<path d="M120 58 L136 30 L128 62 Z" fill="#5A3921"/>' +
-        // Body
-        '<ellipse cx="94" cy="130" rx="34" ry="30" fill="#C98A4B" stroke="' + INK + '" stroke-width="5"/>' +
-        // Feet
-        '<ellipse cx="76" cy="158" rx="12" ry="8" fill="#C98A4B" stroke="' + INK + '" stroke-width="4.5"/>' +
-        '<ellipse cx="114" cy="158" rx="12" ry="8" fill="#C98A4B" stroke="' + INK + '" stroke-width="4.5"/>' +
-        // Fluffy cream collar
-        '<path d="M58 106 Q62 128 78 124 Q94 140 112 124 Q130 128 134 106 Q116 96 96 102 Q76 96 58 106 Z" fill="#FFF3D6" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
-        // Head
-        '<ellipse cx="98" cy="78" rx="36" ry="30" fill="#C98A4B" stroke="' + INK + '" stroke-width="5"/>' +
-        // Tuft
-        '<path d="M88 50 L98 38 L104 50" fill="#C98A4B" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
-        // Big warm eyes
-        '<ellipse cx="86" cy="78" rx="8" ry="10" fill="' + INK + '"/>' +
-        '<circle cx="89" cy="74" r="3.5" fill="#FFFFFF"/>' +
-        '<ellipse cx="116" cy="78" rx="8" ry="10" fill="' + INK + '"/>' +
-        '<circle cx="119" cy="74" r="3.5" fill="#FFFFFF"/>' +
-        // Nose & cute mouth
-        '<circle cx="102" cy="86" r="3.2" fill="' + INK + '"/>' +
-        '<path d="M93 93 Q102 100 111 93" fill="none" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round"/>' +
-        // Sparkle stars
-        '<polygon points="150,74 154,82 162,84 154,88 150,96 146,88 138,84 146,82" fill="#FFD43B" stroke="' + INK + '" stroke-width="2"/>' +
-        '</svg>';
-    },
-
-    jigglypuff: function () {
-      return '<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">' +
-        // Little ears
-        '<polygon points="48,70 36,28 80,48" fill="#FF9EC2" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<polygon points="52,60 44,38 70,50" fill="#5E4B56"/>' +
-        '<polygon points="130,70 144,28 102,48" fill="#FF9EC2" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<polygon points="126,60 136,38 112,50" fill="#5E4B56"/>' +
-        // Round puff feet
-        '<ellipse cx="66" cy="154" rx="18" ry="10" fill="#FF9EC2" stroke="' + INK + '" stroke-width="4.5"/>' +
-        '<ellipse cx="116" cy="154" rx="18" ry="10" fill="#FF9EC2" stroke="' + INK + '" stroke-width="4.5"/>' +
-        // Round pink body
-        '<circle cx="90" cy="96" r="58" fill="#FF9EC2" stroke="' + INK + '" stroke-width="5.5"/>' +
-        // Arms
-        '<ellipse cx="38" cy="108" rx="12" ry="16" transform="rotate(30 38 108)" fill="#FF9EC2" stroke="' + INK + '" stroke-width="4.5"/>' +
-        '<ellipse cx="144" cy="106" rx="12" ry="16" transform="rotate(-30 144 106)" fill="#FF9EC2" stroke="' + INK + '" stroke-width="4.5"/>' +
-        // Iconic forehead swirl tuft
-        '<path d="M90 38 C110 38 118 58 102 68 C88 76 74 64 84 54 C90 48 100 54 96 60" fill="#FF9EC2" stroke="' + INK + '" stroke-width="4.5" stroke-linecap="round"/>' +
-        // Giant sparkly teal eyes
-        '<circle cx="70" cy="94" r="18" fill="#FFFFFF" stroke="' + INK + '" stroke-width="4"/>' +
-        '<circle cx="72" cy="94" r="12" fill="#00A8A9"/>' +
-        '<circle cx="76" cy="88" r="5" fill="#FFFFFF"/>' +
-        '<circle cx="114" cy="94" r="18" fill="#FFFFFF" stroke="' + INK + '" stroke-width="4"/>' +
-        '<circle cx="116" cy="94" r="12" fill="#00A8A9"/>' +
-        '<circle cx="120" cy="88" r="5" fill="#FFFFFF"/>' +
-        // Cute open singing smile
-        '<path d="M84 118 Q92 132 100 118 Z" fill="#FF4D8D" stroke="' + INK + '" stroke-width="3"/>' +
-        // Floating music note!
-        '<path d="M150 56 V32 L166 28 V52" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<circle cx="145" cy="57" r="6" fill="#3B5BFF" stroke="' + INK + '" stroke-width="2.5"/>' +
-        '<circle cx="161" cy="53" r="6" fill="#FFD43B" stroke="' + INK + '" stroke-width="2.5"/>' +
-        '</svg>';
-    },
-
-    gengar: function () {
-      return '<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">' +
-        // Spiky tail
-        '<polygon points="48,134 18,128 38,112 24,96 54,104" fill="#6F3FC2" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
-        // Chunky spiked round ghost silhouette
-        '<path d="M40 132 C26 98 34 62 56 42 L44 18 L76 38 L90 22 L104 38 L138 18 L126 44 C150 64 156 102 142 134 C132 156 112 162 90 162 C68 162 48 156 40 132 Z" fill="#6F3FC2" stroke="' + INK + '" stroke-width="5.5" stroke-linejoin="round"/>' +
-        // Stubby legs
-        '<ellipse cx="64" cy="156" rx="15" ry="10" fill="#6F3FC2" stroke="' + INK + '" stroke-width="4.5"/>' +
-        '<ellipse cx="118" cy="156" rx="15" ry="10" fill="#6F3FC2" stroke="' + INK + '" stroke-width="4.5"/>' +
-        // Glowing red eyes
-        '<path d="M56 76 L86 90 L64 98 Z" fill="#FF3B30" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
-        '<circle cx="72" cy="89" r="3" fill="' + INK + '"/>' +
-        '<path d="M124 76 L94 90 L116 98 Z" fill="#FF3B30" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
-        '<circle cx="108" cy="89" r="3" fill="' + INK + '"/>' +
-        // Giant mischievous grin!
-        '<path d="M48 110 Q90 144 132 110 Q90 120 48 110 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
-        '<path d="M68 115 V126 M84 118 V130 M100 118 V130 M116 114 V126" stroke="' + INK + '" stroke-width="3"/>' +
-        // Shadow orb
-        '<circle cx="154" cy="64" r="11" fill="#9B5DE5" stroke="' + INK + '" stroke-width="3.5"/>' +
-        '<circle cx="150" cy="60" r="3.5" fill="#FF4D8D"/>' +
-        '</svg>';
-    },
-
-    snorlax: function () {
-      return '<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">' +
-        // Big round feet
-        '<ellipse cx="52" cy="154" rx="22" ry="13" fill="#FFF3D6" stroke="' + INK + '" stroke-width="5"/>' +
-        '<ellipse cx="128" cy="154" rx="22" ry="13" fill="#FFF3D6" stroke="' + INK + '" stroke-width="5"/>' +
-        '<circle cx="44" cy="150" r="5" fill="#C99A6B"/>' +
-        '<circle cx="136" cy="150" r="5" fill="#C99A6B"/>' +
-        // Huge chonky teal body
-        '<ellipse cx="90" cy="112" rx="64" ry="54" fill="#2A7B88" stroke="' + INK + '" stroke-width="5.5"/>' +
-        // Arms
-        '<ellipse cx="30" cy="108" rx="14" ry="26" transform="rotate(24 30 108)" fill="#2A7B88" stroke="' + INK + '" stroke-width="5"/>' +
-        '<ellipse cx="150" cy="108" rx="14" ry="26" transform="rotate(-24 150 108)" fill="#2A7B88" stroke="' + INK + '" stroke-width="5"/>' +
-        // Big cream belly
-        '<ellipse cx="90" cy="120" rx="46" ry="38" fill="#FFF3D6" stroke="' + INK + '" stroke-width="4.5"/>' +
-        // Ears
-        '<polygon points="60,52 54,24 80,44" fill="#2A7B88" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<polygon points="120,52 126,24 100,44" fill="#2A7B88" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        // Head
-        '<circle cx="90" cy="64" r="32" fill="#2A7B88" stroke="' + INK + '" stroke-width="5"/>' +
-        // Cream face mask
-        '<path d="M64 66 Q72 48 90 56 Q108 48 116 66 Q116 88 90 88 Q64 88 64 66 Z" fill="#FFF3D6" stroke="' + INK + '" stroke-width="3.5"/>' +
-        // Peaceful happy squint eyes
-        '<path d="M72 68 Q79 62 85 68" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>' +
-        '<path d="M95 68 Q101 62 108 68" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>' +
-        // Cozy smile + two tiny teeth
-        '<path d="M78 79 H102" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"/>' +
-        '<polygon points="82,79 85,74 88,79" fill="#FFFFFF" stroke="' + INK + '" stroke-width="1.5"/>' +
-        '<polygon points="92,79 95,74 98,79" fill="#FFFFFF" stroke="' + INK + '" stroke-width="1.5"/>' +
-        // Cute Zzz badge
-        '<text x="134" y="42" font-size="18" font-weight="900" fill="#FFD43B" stroke="' + INK + '" stroke-width="1.5">Z</text>' +
-        '<text x="148" y="28" font-size="14" font-weight="900" fill="#FF4D8D" stroke="' + INK + '" stroke-width="1.2">z</text>' +
-        '</svg>';
-    },
-
-    mewtwo: function () {
-      return '<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">' +
-        // Psychic halo ring
-        '<circle cx="94" cy="76" r="56" fill="none" stroke="#9B5DE5" stroke-width="4" stroke-dasharray="10 8" opacity="0.7"/>' +
-        // Long curved purple tail
-        '<path d="M84 128 C34 152 14 114 34 86 C44 74 56 84 48 96" fill="none" stroke="#9B5DE5" stroke-width="16" stroke-linecap="round"/>' +
-        '<path d="M84 128 C34 152 14 114 34 86" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>' +
-        // Sleek legs
-        '<ellipse cx="78" cy="146" rx="14" ry="20" fill="#E8DDF5" stroke="' + INK + '" stroke-width="4.5"/>' +
-        '<ellipse cx="114" cy="146" rx="14" ry="20" fill="#E8DDF5" stroke="' + INK + '" stroke-width="4.5"/>' +
-        // Torso with purple chest armor vibe
-        '<path d="M74 92 L114 92 L120 132 Q94 148 70 132 Z" fill="#E8DDF5" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<path d="M80 116 Q94 124 110 116 L112 132 Q94 140 78 132 Z" fill="#9B5DE5" stroke="' + INK + '" stroke-width="3"/>' +
-        // Arms holding energy
-        '<path d="M74 100 L50 112" stroke="#E8DDF5" stroke-width="12" stroke-linecap="round"/>' +
-        '<path d="M114 100 L142 94" stroke="#E8DDF5" stroke-width="12" stroke-linecap="round"/>' +
-        // Head neck tube + ears
-        '<rect x="74" y="42" width="12" height="22" rx="6" fill="#E8DDF5" stroke="' + INK + '" stroke-width="4"/>' +
-        '<rect x="102" y="42" width="12" height="22" rx="6" fill="#E8DDF5" stroke="' + INK + '" stroke-width="4"/>' +
-        '<ellipse cx="94" cy="74" rx="28" ry="24" fill="#E8DDF5" stroke="' + INK + '" stroke-width="5"/>' +
-        // Focused purple psychic eyes
-        '<path d="M74 70 L90 75 L76 80 Z" fill="#9B5DE5" stroke="' + INK + '" stroke-width="3"/>' +
-        '<path d="M114 70 L98 75 L112 80 Z" fill="#9B5DE5" stroke="' + INK + '" stroke-width="3"/>' +
-        '<path d="M86 86 Q94 84 102 86" stroke="' + INK + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-        // Glowing psychic orb!
-        '<circle cx="148" cy="88" r="15" fill="#FF4D8D" stroke="' + INK + '" stroke-width="3.5"/>' +
-        '<circle cx="148" cy="88" r="8" fill="#FFD43B"/>' +
-        '</svg>';
-    },
-
-    greninja: function () {
-      return '<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">' +
-        // Flowing pink ninja tongue scarf!
-        '<path d="M68 96 Q36 90 14 114 Q36 122 52 108 Q64 106 72 104 Z" fill="#FF6B9D" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
-        '<path d="M72 96 Q44 68 24 72 Q36 90 66 96 Z" fill="#FF6B9D" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
-        // Sleek dark-blue body
-        '<path d="M72 96 L116 96 L124 146 Q94 156 64 146 Z" fill="#2A4DB7" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
-        '<polygon points="94,102 108,136 80,136" fill="#FFE6A8" stroke="' + INK + '" stroke-width="3"/>' +
-        // Feet
-        '<ellipse cx="70" cy="158" rx="16" ry="8" fill="#2A4DB7" stroke="' + INK + '" stroke-width="4.5"/>' +
-        '<ellipse cx="118" cy="158" rx="16" ry="8" fill="#2A4DB7" stroke="' + INK + '" stroke-width="4.5"/>' +
-        // Arms
-        '<path d="M72 108 L48 124" stroke="#2A4DB7" stroke-width="12" stroke-linecap="round"/>' +
-        '<path d="M116 108 L138 118" stroke="#2A4DB7" stroke-width="12" stroke-linecap="round"/>' +
-        // Frog head fin crest
-        '<polygon points="56,56 76,22 92,50" fill="#2A4DB7" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
-        '<polygon points="96,48 118,18 130,54" fill="#2A4DB7" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
-        '<ellipse cx="94" cy="74" rx="34" ry="26" fill="#2A4DB7" stroke="' + INK + '" stroke-width="5"/>' +
-        // Cream lower jaw & cheek plates
-        '<path d="M64 78 Q94 102 124 78 Q122 102 94 102 Q66 102 64 78 Z" fill="#FFE6A8" stroke="' + INK + '" stroke-width="3.5"/>' +
-        // Pink collar scarf wrapped across neck
-        '<rect x="64" y="92" width="60" height="14" rx="7" fill="#FF6B9D" stroke="' + INK + '" stroke-width="4"/>' +
-        // Yellow fierce ninja eyes
-        '<path d="M70 68 L90 73 L76 80 Z" fill="#FFD43B" stroke="' + INK + '" stroke-width="3"/>' +
-        '<path d="M118 68 L98 73 L112 80 Z" fill="#FFD43B" stroke="' + INK + '" stroke-width="3"/>' +
-        // Spinning water shuriken!
-        '<g transform="translate(148,108)">' +
-          '<polygon points="0,-20 6,-6 20,0 6,6 0,20 -6,6 -20,0 -6,-6" fill="#00D2D3" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
-          '<circle cx="0" cy="0" r="5" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2.5"/>' +
-        '</g>' +
-        '</svg>';
-    }
-  };
+  function makePoke(cfg) {
+    var typeObj = POKEMON_TYPES.find(function (t) { return t.id === cfg.type; }) || POKEMON_TYPES[12];
+    var dex = cfg.dexId;
+    var name = cfg.name;
+    var ultShort = cfg.moves.ultimate.split('·')[0];
+    return {
+      id: cfg.id,
+      dexId: dex,
+      modelPath: 'assets/models/' + dex + '.glb',
+      thumbPath: 'assets/thumbs/' + dex + '.png',
+      scaleBoost: cfg.scaleBoost !== undefined ? cfg.scaleBoost : 1.0,
+      pitchOffset: cfg.pitchOffset || 0,
+      yawOffset: cfg.yawOffset || 0,
+      isFloating: !!cfg.isFloating,
+      name: name,
+      enName: cfg.enName,
+      type: cfg.type,
+      typeLabel: typeObj.label,
+      color: cfg.color || typeObj.color,
+      accentColor: cfg.accentColor || '#FFD43B',
+      cryPitch: cfg.cryPitch || 380,
+      hpBase: cfg.hpBase || 175,
+      tagline: cfg.tagline || (typeObj.label + '系伙伴'),
+      moves: cfg.moves,
+      quips: cfg.quips || {
+        intro: name + '报到！算题对战开始！',
+        ult: '接招吧！' + ultShort + '！',
+        hurtBig: '哇啊啊！这招太猛啦！',
+        lowHp: '坚持到底，下一题反击！',
+        taunt: '嘿嘿，再快一点点哦！',
+        win: '耶！' + name + '大获全胜！'
+      },
+      renderSvg: makeBadgeSvg(name.slice(0, 3), cfg.color || typeObj.color)
+    };
+  }
 
   var POKEMON_ROSTER = [
-    {
-      id: 'pikachu',
-      dexId: 25,
-      modelPath: 'assets/models/25.glb',
-      scaleBoost: 1.0,
-      pitchOffset: -Math.PI / 2,
-      isFloating: false,
-      name: '皮卡丘',
-      enName: 'Pikachu',
-      type: 'electric',
-      typeLabel: '电',
-      color: '#FFD43B',
-      accentColor: '#FF4D8D',
-      cryPitch: 520,
-      hpBase: 170,
-      tagline: '闪电小黄鼠',
-      moves: {
-        small: '电击',
-        medium: '铁尾突袭',
-        ultimate: '十万伏特·狂暴雷暴'
-      },
+    // ==================== Original 10 Classics ====================
+    makePoke({
+      id: 'pikachu', dexId: 25, enName: 'Pikachu', name: '皮卡丘', type: 'electric',
+      color: '#FFD43B', accentColor: '#FF4D8D', cryPitch: 520, hpBase: 170,
+      pitchOffset: -Math.PI / 2, scaleBoost: 1.0, isFloating: false, tagline: '闪电小黄鼠',
+      moves: { small: '电击', medium: '铁尾突袭', ultimate: '十万伏特·狂暴雷暴' },
       quips: {
-        intro: '皮卡皮卡！我算术超快的！',
-        ult: '接招吧！十万伏特满格！',
-        hurtBig: '皮卡！好麻好痛啊！',
-        lowHp: '快给我来一道闪电题！',
-        taunt: '嘿嘿，慢了一步哦！',
-        win: '皮卡皮卡~ 胜利属于闪电！'
-      },
-      renderSvg: SVGS.pikachu
-    },
-    {
-      id: 'charizard',
-      dexId: 6,
-      modelPath: 'assets/models/6.glb',
-      scaleBoost: 1.15,
-      isFloating: true,
-      name: '喷火龙',
-      enName: 'Charizard',
-      type: 'fire',
-      typeLabel: '火',
-      color: '#FF7A00',
-      accentColor: '#FFD43B',
-      cryPitch: 290,
-      hpBase: 185,
-      tagline: '烈焰霸王龙',
-      moves: {
-        small: '火花',
-        medium: '喷射火焰',
-        ultimate: '炼狱爆炎·大字火'
-      },
+        intro: '皮卡皮卡！我算术超快的！', ult: '接招吧！十万伏特满格！',
+        hurtBig: '皮卡！好麻好痛啊！', lowHp: '快给我来一道闪电题！',
+        taunt: '嘿嘿，慢了一步哦！', win: '皮卡皮卡~ 胜利属于闪电！'
+      }
+    }),
+    makePoke({
+      id: 'charizard', dexId: 6, enName: 'Charizard', name: '喷火龙', type: 'fire',
+      color: '#FF7A00', accentColor: '#FFD43B', cryPitch: 290, hpBase: 185,
+      scaleBoost: 1.15, isFloating: true, tagline: '烈焰霸王龙',
+      moves: { small: '火花', medium: '喷射火焰', ultimate: '炼狱爆炎·大字火' },
       quips: {
-        intro: '吼！准备被火焰算题烤焦吧！',
-        ult: '燃烧吧！超级大字爆炎！',
-        hurtBig: '呜哇！我的尾巴火苗差点灭了！',
-        lowHp: '别小看炎龙的斗志！',
-        taunt: '哈哈哈，算得太慢啦！',
-        win: '吼——！烈焰数学之王！'
-      },
-      renderSvg: SVGS.charizard
-    },
-    {
-      id: 'squirtle',
-      dexId: 7,
-      modelPath: 'assets/models/7.glb',
-      scaleBoost: 0.96,
-      isFloating: false,
-      name: '杰尼龟',
-      enName: 'Squirtle',
-      type: 'water',
-      typeLabel: '水',
-      color: '#00D2D3',
-      accentColor: '#3B5BFF',
-      cryPitch: 430,
-      hpBase: 175,
-      tagline: '浪花小旋风',
-      moves: {
-        small: '水枪',
-        medium: '泡沫光线',
-        ultimate: '高压水炮·海啸连弹'
-      },
+        intro: '吼！准备被火焰算题烤焦吧！', ult: '燃烧吧！超级大字爆炎！',
+        hurtBig: '呜哇！我的尾巴火苗差点灭了！', lowHp: '别小看炎龙的斗志！',
+        taunt: '哈哈哈，算得太慢啦！', win: '吼——！烈焰数学之王！'
+      }
+    }),
+    makePoke({
+      id: 'squirtle', dexId: 7, enName: 'Squirtle', name: '杰尼龟', type: 'water',
+      color: '#00D2D3', accentColor: '#3B5BFF', cryPitch: 430, hpBase: 175,
+      scaleBoost: 0.96, isFloating: false, tagline: '浪花小旋风',
+      moves: { small: '水枪', medium: '泡沫光线', ultimate: '高压水炮·海啸连弹' },
       quips: {
-        intro: '杰尼杰尼！冲浪算题开始！',
-        ult: '超大高压水炮！轰飞你！',
-        hurtBig: '哇啊啊！龟壳都在震！',
-        lowHp: '缩壳...才怪！继续冲！',
-        taunt: '哗啦啦~ 你反应慢半拍！',
-        win: '杰尼杰尼！墨镜戴好庆祝！'
-      },
-      renderSvg: SVGS.squirtle
-    },
-    {
-      id: 'bulbasaur',
-      dexId: 1,
-      modelPath: 'assets/models/1.glb',
-      scaleBoost: 0.98,
-      isFloating: false,
-      name: '妙蛙种子',
-      enName: 'Bulbasaur',
-      type: 'grass',
-      typeLabel: '草',
-      color: '#2EE59D',
-      accentColor: '#FFD43B',
-      cryPitch: 360,
-      hpBase: 180,
-      tagline: '阳光草系宝',
-      moves: {
-        small: '藤鞭',
-        medium: '飞叶快刀',
-        ultimate: '阳光烈焰·满格炮'
-      },
+        intro: '杰尼杰尼！冲浪算题开始！', ult: '超大高压水炮！轰飞你！',
+        hurtBig: '哇啊啊！龟壳都在震！', lowHp: '缩壳...才怪！继续冲！',
+        taunt: '哗啦啦~ 你反应慢半拍！', win: '杰尼杰尼！墨镜戴好庆祝！'
+      }
+    }),
+    makePoke({
+      id: 'bulbasaur', dexId: 1, enName: 'Bulbasaur', name: '妙蛙种子', type: 'grass',
+      color: '#2EE59D', accentColor: '#FFD43B', cryPitch: 360, hpBase: 180,
+      scaleBoost: 0.98, isFloating: false, tagline: '阳光草系宝',
+      moves: { small: '藤鞭', medium: '飞叶快刀', ultimate: '阳光烈焰·满格炮' },
       quips: {
-        intro: '种子种子！阳光能量充能中~',
-        ult: '阳光烈焰！一发入魂！',
-        hurtBig: '呜…我的小花苞好晕！',
-        lowHp: '吸收阳光，坚持到底！',
-        taunt: '飞叶快刀可不会等人哦！',
-        win: '耶！种子发芽开大花啦！'
-      },
-      renderSvg: SVGS.bulbasaur
-    },
-    {
-      id: 'eevee',
-      dexId: 133,
-      modelPath: 'assets/models/133.glb',
-      scaleBoost: 0.98,
-      isFloating: false,
-      name: '伊布',
-      enName: 'Eevee',
-      type: 'normal',
-      typeLabel: '一般',
-      color: '#D89A58',
-      accentColor: '#FF4D8D',
-      cryPitch: 490,
-      hpBase: 170,
-      tagline: '彩虹百变星',
-      moves: {
-        small: '电光一闪',
-        medium: '高速星星',
-        ultimate: '九彩升华·齐聚顶峰'
-      },
+        intro: '种子种子！阳光能量充能中~', ult: '阳光烈焰！一发入魂！',
+        hurtBig: '呜…我的小花苞好晕！', lowHp: '吸收阳光，坚持到底！',
+        taunt: '飞叶快刀可不会等人哦！', win: '耶！种子发芽开大花啦！'
+      }
+    }),
+    makePoke({
+      id: 'eevee', dexId: 133, enName: 'Eevee', name: '伊布', type: 'normal',
+      color: '#D89A58', accentColor: '#FF4D8D', cryPitch: 490, hpBase: 170,
+      scaleBoost: 0.98, isFloating: false, tagline: '彩虹百变星',
+      moves: { small: '电光一闪', medium: '高速星星', ultimate: '九彩升华·齐聚顶峰' },
       quips: {
-        intro: '布伊！今天也要闪闪发光！',
-        ult: '九彩光芒！全速爆发！',
-        hurtBig: '布伊伊！耳朵都要折啦！',
-        lowHp: '还有无限进化的可能！',
-        taunt: '嘻嘻，我跳得可快啦！',
-        win: '布伊~ 今天是最棒的伙伴！'
-      },
-      renderSvg: SVGS.eevee
-    },
-    {
-      id: 'jigglypuff',
-      dexId: 39,
-      modelPath: 'assets/models/39.glb',
-      scaleBoost: 0.92,
-      isFloating: false,
-      name: '胖丁',
-      enName: 'Jigglypuff',
-      type: 'fairy',
-      typeLabel: '妖精',
-      color: '#FF9EC2',
-      accentColor: '#3B5BFF',
-      cryPitch: 590,
-      hpBase: 165,
-      tagline: '歌姬萌团子',
-      moves: {
-        small: '拍击',
-        medium: '魔法闪耀',
-        ultimate: '星光歌唱·催眠风暴'
-      },
+        intro: '布伊！今天也要闪闪发光！', ult: '九彩光芒！全速爆发！',
+        hurtBig: '布伊伊！耳朵都要折啦！', lowHp: '还有无限进化的可能！',
+        taunt: '嘻嘻，我跳得可快啦！', win: '布伊~ 今天是最棒的伙伴！'
+      }
+    }),
+    makePoke({
+      id: 'jigglypuff', dexId: 39, enName: 'Jigglypuff', name: '胖丁', type: 'fairy',
+      color: '#FF9EC2', accentColor: '#3B5BFF', cryPitch: 590, hpBase: 165,
+      scaleBoost: 0.92, isFloating: false, tagline: '歌姬萌团子',
+      moves: { small: '拍击', medium: '魔法闪耀', ultimate: '星光歌唱·催眠风暴' },
       quips: {
-        intro: '啦啦啦~ 听我唱完算对题！',
-        ult: '高音爆破！全员涂花脸！',
-        hurtBig: '哼！再打我就要鼓成大气球！',
-        lowHp: '胖丁才不认输呢！',
-        taunt: '嘿嘿，打瞌睡了嘛？',
-        win: '胖丁~ 给你脸上画个小星星！'
-      },
-      renderSvg: SVGS.jigglypuff
-    },
-    {
-      id: 'gengar',
-      dexId: 94,
-      modelPath: 'assets/models/94.glb',
-      scaleBoost: 1.02,
-      isFloating: true,
-      name: '耿鬼',
-      enName: 'Gengar',
-      type: 'ghost',
-      typeLabel: '幽灵',
-      color: '#7E4FD4',
-      accentColor: '#FF4D8D',
-      cryPitch: 250,
-      hpBase: 175,
-      tagline: '淘气影魔王',
-      moves: {
-        small: '舌舔',
-        medium: '暗影球',
-        ultimate: '暗夜狂笑·无限幻影'
-      },
+        intro: '啦啦啦~ 听我唱完算对题！', ult: '高音爆破！全员涂花脸！',
+        hurtBig: '哼！再打我就要鼓成大气球！', lowHp: '胖丁才不认输呢！',
+        taunt: '嘿嘿，打瞌睡了嘛？', win: '胖丁~ 给你脸上画个小星星！'
+      }
+    }),
+    makePoke({
+      id: 'gengar', dexId: 94, enName: 'Gengar', name: '耿鬼', type: 'ghost',
+      color: '#7E4FD4', accentColor: '#FF4D8D', cryPitch: 250, hpBase: 175,
+      scaleBoost: 1.02, isFloating: true, tagline: '淘气影魔王',
+      moves: { small: '舌舔', medium: '暗影球', ultimate: '暗夜狂笑·无限幻影' },
       quips: {
-        intro: '嘻嘻嘻！准备好吓一跳了吗？',
-        ult: '暗影球连发！无处可躲！',
-        hurtBig: '哇哈哈哈…不对，真的好痛！',
-        lowHp: '影子才不会轻易消失！',
-        taunt: '嘻嘻，算慢了可会被吓到哦！',
-        win: '嘎嘎嘎！恶作剧大成功！'
-      },
-      renderSvg: SVGS.gengar
-    },
-    {
-      id: 'snorlax',
-      dexId: 143,
-      modelPath: 'assets/models/143.glb',
-      scaleBoost: 1.12,
-      isFloating: false,
-      name: '卡比兽',
-      enName: 'Snorlax',
-      type: 'normal',
-      typeLabel: '一般',
-      color: '#2A7B88',
-      accentColor: '#FFD43B',
-      cryPitch: 195,
-      hpBase: 195,
-      tagline: '大胃王胖墩',
-      moves: {
-        small: '头槌',
-        medium: '泰山压顶',
-        ultimate: '终极睡神·地震翻身'
-      },
+        intro: '嘻嘻嘻！准备好吓一跳了吗？', ult: '暗影球连发！无处可躲！',
+        hurtBig: '哇哈哈哈…不对，真的好痛！', lowHp: '影子才不会轻易消失！',
+        taunt: '嘻嘻，算慢了可会被吓到哦！', win: '嘎嘎嘎！恶作剧大成功！'
+      }
+    }),
+    makePoke({
+      id: 'snorlax', dexId: 143, enName: 'Snorlax', name: '卡比兽', type: 'normal',
+      color: '#2A7B88', accentColor: '#FFD43B', cryPitch: 195, hpBase: 195,
+      scaleBoost: 1.12, isFloating: false, tagline: '大胃王胖墩',
+      moves: { small: '头槌', medium: '泰山压顶', ultimate: '终极睡神·地震翻身' },
       quips: {
-        intro: '呼噜…答对题就能加餐吗？',
-        ult: '翻个大身！大地都要抖三抖！',
-        hurtBig: '呜哇！吵醒我午睡啦！',
-        lowHp: '饿了…算快点赢了吃苹果！',
-        taunt: '呼噜~ 慢慢来我不急~',
-        win: '耶！可以继续睡大觉吃大餐啦！'
-      },
-      renderSvg: SVGS.snorlax
-    },
-    {
-      id: 'mewtwo',
-      dexId: 150,
-      modelPath: 'assets/models/150.glb',
-      scaleBoost: 1.12,
-      isFloating: true,
-      name: '超梦',
-      enName: 'Mewtwo',
-      type: 'psychic',
-      typeLabel: '超能',
-      color: '#9B5DE5',
-      accentColor: '#00D2D3',
-      cryPitch: 230,
-      hpBase: 185,
-      tagline: '超能传说王',
-      moves: {
-        small: '念力',
-        medium: '精神强念',
-        ultimate: '精神击破·星河裂变'
-      },
+        intro: '呼噜…答对题就能加餐吗？', ult: '翻个大身！大地都要抖三抖！',
+        hurtBig: '呜哇！吵醒我午睡啦！', lowHp: '饿了…算快点赢了吃苹果！',
+        taunt: '呼噜~ 慢慢来我不急~', win: '耶！可以继续睡大觉吃大餐啦！'
+      }
+    }),
+    makePoke({
+      id: 'mewtwo', dexId: 150, enName: 'Mewtwo', name: '超梦', type: 'psychic',
+      color: '#9B5DE5', accentColor: '#00D2D3', cryPitch: 230, hpBase: 185,
+      scaleBoost: 1.12, isFloating: true, tagline: '超能传说王',
+      moves: { small: '念力', medium: '精神强念', ultimate: '精神击破·星河裂变' },
       quips: {
-        intro: '用你的大脑，释放最强念力！',
-        ult: '精神击破！超越光速！',
-        hurtBig: '竟能突破我的念力护盾…！',
-        lowHp: '专注心神，逆转就在这一题！',
-        taunt: '思考的速度，还可以更快。',
-        win: '你的头脑，已达传说级！'
-      },
-      renderSvg: SVGS.mewtwo
-    },
-    {
-      id: 'greninja',
-      dexId: 658,
-      modelPath: 'assets/models/658.glb',
-      scaleBoost: 1.06,
-      isFloating: false,
-      name: '甲贺忍蛙',
-      enName: 'Greninja',
-      type: 'water',
-      typeLabel: '水',
-      color: '#2A4DB7',
-      accentColor: '#00D2D3',
-      cryPitch: 325,
-      hpBase: 175,
-      tagline: '水之忍者侠',
-      moves: {
-        small: '水里斩',
-        medium: '燕返连击',
-        ultimate: '黄金手里剑·疾风连斩'
-      },
+        intro: '用你的大脑，释放最强念力！', ult: '精神击破！超越光速！',
+        hurtBig: '竟能突破我的念力护盾…！', lowHp: '专注心神，逆转就在这一题！',
+        taunt: '思考的速度，还可以更快。', win: '你的头脑，已达传说级！'
+      }
+    }),
+    makePoke({
+      id: 'greninja', dexId: 658, enName: 'Greninja', name: '甲贺忍蛙', type: 'water',
+      color: '#2A4DB7', accentColor: '#00D2D3', cryPitch: 325, hpBase: 175,
+      scaleBoost: 1.06, isFloating: false, tagline: '水之忍者侠',
+      moves: { small: '水里斩', medium: '燕返连击', ultimate: '黄金手里剑·疾风连斩' },
       quips: {
-        intro: '忍法！极速心算之术！',
-        ult: '巨大飞水手里剑！去吧！',
-        hurtBig: '可恶…被看穿破绽了吗！',
-        lowHp: '真正的忍者永不放弃！',
-        taunt: '太慢了，我已经闪到身后！',
-        win: '任务完成！帅气收刀！'
-      },
-      renderSvg: SVGS.greninja
-    }
+        intro: '忍法！极速心算之术！', ult: '巨大飞水手里剑！去吧！',
+        hurtBig: '可恶…被看穿破绽了吗！', lowHp: '真正的忍者永不放弃！',
+        taunt: '太慢了，我已经闪到身后！', win: '任务完成！帅气收刀！'
+      }
+    }),
+
+    // ==================== 40 New Fan-Favorite 3D Pokémon ====================
+    makePoke({
+      id: 'venusaur', dexId: 3, enName: 'Venusaur', name: '妙蛙花', type: 'grass',
+      color: '#20C997', cryPitch: 245, hpBase: 192, scaleBoost: 1.08,
+      moves: { small: '飞叶风暴', medium: '疯狂植物', ultimate: '阳光巨花·大地轰鸣' }
+    }),
+    makePoke({
+      id: 'charmander', dexId: 4, enName: 'Charmander', name: '小火龙', type: 'fire',
+      color: '#FF8C42', cryPitch: 470, hpBase: 168, scaleBoost: 0.96,
+      moves: { small: '火苗爪', medium: '喷射烈焰', ultimate: '小龙爆炎·火焰漩涡' }
+    }),
+    makePoke({
+      id: 'blastoise', dexId: 9, enName: 'Blastoise', name: '水箭龟', type: 'water',
+      color: '#339AF0', cryPitch: 225, hpBase: 192, scaleBoost: 1.08,
+      moves: { small: '水压弹', medium: '加农水炮', ultimate: '双管重炮·怒涛海啸' }
+    }),
+    makePoke({
+      id: 'raichu', dexId: 26, enName: 'Raichu', name: '雷丘', type: 'electric',
+      color: '#FFA94D', cryPitch: 410, hpBase: 178, scaleBoost: 1.22,
+      moves: { small: '伏特攻击', medium: '雷电拳', ultimate: '万钧雷霆·电磁狂飙' }
+    }),
+    makePoke({
+      id: 'pichu', dexId: 172, enName: 'Pichu', name: '皮丘', type: 'electric',
+      color: '#FFE066', cryPitch: 620, hpBase: 165, scaleBoost: 0.9,
+      moves: { small: '小火花', medium: '电磁波', ultimate: '元气雷球·霹雳闪光' }
+    }),
+    makePoke({
+      id: 'meowth', dexId: 52, enName: 'Meowth', name: '喵喵', type: 'normal',
+      color: '#F3D5A5', cryPitch: 460, hpBase: 168, scaleBoost: 0.96,
+      moves: { small: '乱抓', medium: '聚宝功', ultimate: '黄金金币·发财流星雨' }
+    }),
+    makePoke({
+      id: 'psyduck', dexId: 54, enName: 'Psyduck', name: '可达鸭', type: 'water',
+      color: '#FFD43B', cryPitch: 400, hpBase: 172, scaleBoost: 0.96,
+      moves: { small: '水枪乱喷', medium: '念力头痛', ultimate: '鸭鸭觉醒·水波大爆发' },
+      quips: {
+        intro: '嘎…脑袋好晕，但算题没问题！', ult: '头痛爆表！超级水波来啦！',
+        hurtBig: '嘎哇哇！更晕啦！', lowHp: '抱住脑袋…快觉醒了！',
+        taunt: '嘎？你算得比我还迷糊吗？', win: '嘎~ 咦，我赢了吗？'
+      }
+    }),
+    makePoke({
+      id: 'arcanine', dexId: 59, enName: 'Arcanine', name: '风速狗', type: 'fire',
+      color: '#FF6B35', cryPitch: 280, hpBase: 186, scaleBoost: 1.06,
+      moves: { small: '火焰牙', medium: '闪焰冲锋', ultimate: '疾风圣火·爆炎奔袭' }
+    }),
+    makePoke({
+      id: 'machamp', dexId: 68, enName: 'Machamp', name: '怪力', type: 'fighting',
+      color: '#748CAB', cryPitch: 215, hpBase: 192, scaleBoost: 1.06,
+      moves: { small: '空手劈', medium: '爆裂拳', ultimate: '四臂连拳·超能冲击' }
+    }),
+    makePoke({
+      id: 'gyarados', dexId: 130, enName: 'Gyarados', name: '暴鲤龙', type: 'water',
+      color: '#1C7ED6', cryPitch: 190, hpBase: 194, scaleBoost: 1.15, isFloating: true,
+      moves: { small: '水流尾', medium: '破坏光线', ultimate: '怒海暴龙·灭世巨浪' }
+    }),
+    makePoke({
+      id: 'lapras', dexId: 131, enName: 'Lapras', name: '拉普拉斯', type: 'ice',
+      color: '#4DABF7', cryPitch: 300, hpBase: 194, scaleBoost: 1.08,
+      moves: { small: '冰砾', medium: '冷冻光束', ultimate: '极光冰歌·绝对零度' }
+    }),
+    makePoke({
+      id: 'ditto', dexId: 132, enName: 'Ditto', name: '百变怪', type: 'normal',
+      color: '#DA77F2', cryPitch: 510, hpBase: 168, scaleBoost: 0.9,
+      moves: { small: '弹跳', medium: '百变撞击', ultimate: '果冻彩虹·终极变形' }
+    }),
+    // Eeveelution Squad!
+    makePoke({
+      id: 'vaporeon', dexId: 134, enName: 'Vaporeon', name: '水伊布', type: 'water',
+      color: '#22B8CF', cryPitch: 420, hpBase: 184, scaleBoost: 1.0,
+      moves: { small: '酸液水枪', medium: '水之波动', ultimate: '碧海漩涡·水幕天华' }
+    }),
+    makePoke({
+      id: 'jolteon', dexId: 135, enName: 'Jolteon', name: '雷伊布', type: 'electric',
+      color: '#FCC419', cryPitch: 480, hpBase: 175, scaleBoost: 1.0,
+      moves: { small: '电针', medium: '十万伏特', ultimate: '极速雷霆·闪电飞箭' }
+    }),
+    makePoke({
+      id: 'flareon', dexId: 136, enName: 'Flareon', name: '火伊布', type: 'fire',
+      color: '#F76707', cryPitch: 400, hpBase: 180, scaleBoost: 1.0,
+      moves: { small: '火焰轮', medium: '热风', ultimate: '红莲爆焰·毛绒烈火' }
+    }),
+    makePoke({
+      id: 'espeon', dexId: 196, enName: 'Espeon', name: '太阳伊布', type: 'psychic',
+      color: '#CC5DE8', cryPitch: 470, hpBase: 176, scaleBoost: 1.0,
+      moves: { small: '晨光', medium: '精神强念', ultimate: '耀阳念波·预知未来' }
+    }),
+    makePoke({
+      id: 'umbreon', dexId: 197, enName: 'Umbreon', name: '月亮伊布', type: 'dark',
+      color: '#343A40', cryPitch: 295, hpBase: 188, scaleBoost: 1.0,
+      moves: { small: '暗袭要害', medium: '恶之波动', ultimate: '月影裁决·暗夜新月' }
+    }),
+    makePoke({
+      id: 'leafeon', dexId: 470, enName: 'Leafeon', name: '叶伊布', type: 'grass',
+      color: '#51CF66', cryPitch: 430, hpBase: 178, scaleBoost: 1.0,
+      moves: { small: '叶刃', medium: '能量球', ultimate: '翠林剑舞·落叶风暴' }
+    }),
+    makePoke({
+      id: 'glaceon', dexId: 471, enName: 'Glaceon', name: '冰伊布', type: 'ice',
+      color: '#74C0FC', cryPitch: 460, hpBase: 178, scaleBoost: 1.32,
+      moves: { small: '细雪', medium: '冰冻之风', ultimate: '水晶暴雪·冰星骤降' }
+    }),
+    makePoke({
+      id: 'sylveon', dexId: 700, enName: 'Sylveon', name: '仙子伊布', type: 'fairy',
+      color: '#FFA8C5', cryPitch: 550, hpBase: 182, scaleBoost: 1.04,
+      moves: { small: '魅惑之声', medium: '月亮之力', ultimate: '缎带星光·梦幻圆舞' }
+    }),
+    // Legendary Birds & Mew
+    makePoke({
+      id: 'articuno', dexId: 144, enName: 'Articuno', name: '急冻鸟', type: 'ice',
+      color: '#66D9E8', cryPitch: 390, hpBase: 186, scaleBoost: 1.15, isFloating: true,
+      moves: { small: '冰翼拍', medium: '暴风雪', ultimate: '凛冬圣翼·万丈冰川' }
+    }),
+    makePoke({
+      id: 'zapdos', dexId: 145, enName: 'Zapdos', name: '闪电鸟', type: 'electric',
+      color: '#FFD43B', cryPitch: 360, hpBase: 186, scaleBoost: 1.15, isFloating: true,
+      moves: { small: '啄击闪电', medium: '打雷', ultimate: '雷神降临·千道天雷' }
+    }),
+    makePoke({
+      id: 'moltres', dexId: 146, enName: 'Moltres', name: '火焰鸟', type: 'fire',
+      color: '#FF5722', cryPitch: 350, hpBase: 186, scaleBoost: 1.15, isFloating: true,
+      moves: { small: '火焰羽', medium: '燃烧殆尽', ultimate: '不死凤炎·炽天火海' }
+    }),
+    makePoke({
+      id: 'mew', dexId: 151, enName: 'Mew', name: '梦幻', type: 'psychic',
+      color: '#FCC2D7', cryPitch: 640, hpBase: 180, scaleBoost: 1.28, isFloating: true,
+      moves: { small: '星光拍', medium: '精神波动', ultimate: '始源星云·梦幻超新星' }
+    }),
+    makePoke({
+      id: 'togepi', dexId: 175, enName: 'Togepi', name: '波克比', type: 'fairy',
+      color: '#FFE3EC', cryPitch: 610, hpBase: 165, scaleBoost: 0.9,
+      moves: { small: '摇手指', medium: '天使之吻', ultimate: '幸运星雨·魔法蛋爆' }
+    }),
+    makePoke({
+      id: 'tyranitar', dexId: 248, enName: 'Tyranitar', name: '班基拉斯', type: 'dark',
+      color: '#69DB7C', cryPitch: 185, hpBase: 196, scaleBoost: 1.08,
+      moves: { small: '咬碎', medium: '尖石攻击', ultimate: '沙暴魔君·崩山裂地' }
+    }),
+    makePoke({
+      id: 'hooh', dexId: 250, enName: 'Ho-Oh', name: '凤王', type: 'fire',
+      color: '#FF6B6B', cryPitch: 310, hpBase: 195, scaleBoost: 1.32, isFloating: true,
+      moves: { small: '圣之火种', medium: '神圣之火', ultimate: '虹羽焚天·七彩烈焰' }
+    }),
+    makePoke({
+      id: 'blaziken', dexId: 257, enName: 'Blaziken', name: '火焰鸡', type: 'fighting',
+      color: '#E8590C', cryPitch: 300, hpBase: 182, scaleBoost: 1.06,
+      moves: { small: '火焰踢', medium: '上天拳', ultimate: '苍炎飞踢·炽烈连击' }
+    }),
+    makePoke({
+      id: 'gardevoir', dexId: 282, enName: 'Gardevoir', name: '沙奈朵', type: 'psychic',
+      color: '#63E6BE', cryPitch: 450, hpBase: 178, scaleBoost: 1.24,
+      moves: { small: '念力波', medium: '月亮之力', ultimate: '星辰黑洞·心灵共振' }
+    }),
+    makePoke({
+      id: 'salamence', dexId: 373, enName: 'Salamence', name: '暴飞龙', type: 'dragon',
+      color: '#3B5BFF', cryPitch: 220, hpBase: 192, scaleBoost: 1.16, isFloating: true,
+      moves: { small: '龙息', medium: '龙爪', ultimate: '苍穹龙陨·逆鳞俯冲' }
+    }),
+    makePoke({
+      id: 'metagross', dexId: 376, enName: 'Metagross', name: '巨金怪', type: 'psychic',
+      color: '#5C7CFA', cryPitch: 195, hpBase: 195, scaleBoost: 1.08, isFloating: true,
+      moves: { small: '意念头槌', medium: '彗星拳', ultimate: '超算星爆·彗星坠落' }
+    }),
+    makePoke({
+      id: 'kyogre', dexId: 382, enName: 'Kyogre', name: '盖欧卡', type: 'water',
+      color: '#1971C2', cryPitch: 180, hpBase: 198, scaleBoost: 1.4, isFloating: true,
+      moves: { small: '急冻浪', medium: '根源波动', ultimate: '创世狂澜·万洋巨啸' }
+    }),
+    makePoke({
+      id: 'rayquaza', dexId: 384, enName: 'Rayquaza', name: '烈空坐', type: 'dragon',
+      color: '#2B8A3E', cryPitch: 205, hpBase: 198, scaleBoost: 1.32, isFloating: true,
+      moves: { small: '龙之波动', medium: '画龙点睛', ultimate: '画龙点睛·苍穹陨星' }
+    }),
+    makePoke({
+      id: 'garchomp', dexId: 445, enName: 'Garchomp', name: '烈咬陆鲨', type: 'dragon',
+      color: '#364FC7', cryPitch: 230, hpBase: 190, scaleBoost: 1.08,
+      moves: { small: '劈开', medium: '地震龙爪', ultimate: '流星群·极速音爆' }
+    }),
+    makePoke({
+      id: 'lucario', dexId: 448, enName: 'Lucario', name: '路卡利欧', type: 'fighting',
+      color: '#228BE6', cryPitch: 315, hpBase: 184, scaleBoost: 1.18,
+      moves: { small: '发劲', medium: '波导弹', ultimate: '极光波导·疾风连环拳' }
+    }),
+    makePoke({
+      id: 'darkrai', dexId: 491, enName: 'Darkrai', name: '达克莱伊', type: 'dark',
+      color: '#212529', cryPitch: 200, hpBase: 188, scaleBoost: 1.1, isFloating: true,
+      moves: { small: '暗影爪', medium: '暗黑洞', ultimate: '永夜噩梦·深渊新月' }
+    }),
+    makePoke({
+      id: 'arceus', dexId: 493, enName: 'Arceus', name: '阿尔宙斯', type: 'normal',
+      color: '#FFD43B', cryPitch: 265, hpBase: 200, scaleBoost: 1.16,
+      moves: { small: '神速', medium: '破坏光', ultimate: '制裁光砾·创世九彩' }
+    }),
+    makePoke({
+      id: 'mimikyu', dexId: 778, enName: 'Mimikyu', name: '谜拟Q', type: 'ghost',
+      color: '#E9C46A', cryPitch: 440, hpBase: 174, scaleBoost: 0.96,
+      moves: { small: '暗影偷袭', medium: '嬉闹', ultimate: '亲密无间·幻影扑杀' }
+    }),
+    makePoke({
+      id: 'zacian', dexId: 888, enName: 'Zacian', name: '苍响', type: 'fairy',
+      color: '#3BC9DB', cryPitch: 320, hpBase: 196, scaleBoost: 1.12,
+      moves: { small: '圣剑', medium: '月亮之力', ultimate: '巨兽斩·苍蓝星光' }
+    }),
+    makePoke({
+      id: 'sprigatito', dexId: 906, enName: 'Sprigatito', name: '新叶喵', type: 'grass',
+      color: '#69DB7C', cryPitch: 530, hpBase: 168, scaleBoost: 0.96,
+      moves: { small: '树叶', medium: '魔法叶', ultimate: '喵喵花瓣·春风风暴' }
+    })
   ];
 
   function getPokemonById(id) {
@@ -663,6 +423,7 @@
     return list[Math.floor(Math.random() * list.length)];
   }
 
+  window.POKEMON_TYPES = POKEMON_TYPES;
   window.POKEMON_ROSTER = POKEMON_ROSTER;
   window.getPokemonById = getPokemonById;
   window.hasTypeAdvantage = hasTypeAdvantage;

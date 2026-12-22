@@ -112,9 +112,8 @@
       tone(520, 130, 0.24, 'square', 0.1, 0.12);
       noiseBurst(0.22, 0.15, 0.12, 1800);
     },
-    attackUltimate: function (pokemonId) {
-      if (pokemonId === 'pikachu') {
-        // Electric crackle + 3 staggered thunderclaps!
+    attackUltimate: function (pokemonId, pokemonType) {
+      if (pokemonId === 'pikachu' || pokemonType === 'electric') {
         tone(900, 140, 0.14, 'sawtooth', 0.12, 0.08);
         noiseBurst(0.28, 0.22, 0.14, 3200);
         noiseBurst(0.32, 0.24, 0.42, 2600);
@@ -122,15 +121,13 @@
         tone(110, 40, 0.42, 'sawtooth', 0.16, 0.74);
         return;
       }
-      if (pokemonId === 'charizard') {
-        // Fiery jet roar + volcanic boom
+      if (pokemonId === 'charizard' || pokemonType === 'fire') {
         tone(160, 420, 0.25, 'sawtooth', 0.12, 0);
         noiseBurst(0.55, 0.24, 0.2, 950);
         tone(120, 38, 0.5, 'sawtooth', 0.18, 0.28);
         return;
       }
-      if (pokemonId === 'squirtle' || pokemonId === 'greninja') {
-        // Pressurized hydro whooshes / shuriken slices
+      if (pokemonId === 'squirtle' || pokemonId === 'greninja' || pokemonType === 'water') {
         for (var i = 0; i < 4; i++) {
           tone(520 + i * 110, 180, 0.1, 'triangle', 0.11, i * 0.1);
           noiseBurst(0.14, 0.16, i * 0.12 + 0.05, 2100);
@@ -138,16 +135,37 @@
         noiseBurst(0.38, 0.22, 0.55, 1400);
         return;
       }
-      if (pokemonId === 'bulbasaur' || pokemonId === 'mewtwo') {
-        // Sci-fi harmonic energy charge -> massive laser/crystal release
+      if (pokemonType === 'ice') {
+        var chime = [1046, 1318, 1568, 1760, 2093];
+        for (var ic = 0; ic < chime.length; ic++) {
+          tone(chime[ic], chime[ic] * 0.88, 0.18, 'sine', 0.11, ic * 0.08);
+        }
+        noiseBurst(0.42, 0.18, 0.35, 4200);
+        return;
+      }
+      if (pokemonType === 'dragon') {
+        tone(150, 560, 0.28, 'sawtooth', 0.14, 0);
+        noiseBurst(0.3, 0.22, 0.2, 1600);
+        noiseBurst(0.32, 0.24, 0.45, 1200);
+        tone(140, 38, 0.52, 'sawtooth', 0.18, 0.5);
+        return;
+      }
+      if (pokemonType === 'fighting') {
+        for (var f = 0; f < 5; f++) {
+          tone(360 + f * 60, 110, 0.09, 'square', 0.11, f * 0.09);
+          noiseBurst(0.08, 0.18, f * 0.09 + 0.02, 1400);
+        }
+        tone(220, 62, 0.35, 'sawtooth', 0.17, 0.48);
+        return;
+      }
+      if (pokemonId === 'bulbasaur' || pokemonId === 'mewtwo' || pokemonType === 'grass' || pokemonType === 'psychic') {
         tone(220, 1080, 0.36, 'sine', 0.13, 0);
         tone(330, 1320, 0.36, 'triangle', 0.09, 0.04);
         noiseBurst(0.42, 0.2, 0.38, 2800);
         tone(880, 220, 0.38, 'sawtooth', 0.12, 0.38);
         return;
       }
-      if (pokemonId === 'jigglypuff' || pokemonId === 'eevee') {
-        // Sparkling rainbow / singing arpeggio burst
+      if (pokemonId === 'jigglypuff' || pokemonId === 'eevee' || pokemonType === 'fairy' || pokemonType === 'normal') {
         var notes = [523, 659, 784, 988, 1175, 1568];
         for (var n = 0; n < notes.length; n++) {
           tone(notes[n], notes[n] * 1.06, 0.15, 'sine', 0.12, n * 0.075);
@@ -155,14 +173,12 @@
         noiseBurst(0.28, 0.14, 0.48, 3000);
         return;
       }
-      if (pokemonId === 'gengar' || pokemonId === 'snorlax') {
-        // Deep ghost / seismic bass slam
+      if (pokemonId === 'gengar' || pokemonId === 'snorlax' || pokemonType === 'ghost' || pokemonType === 'dark') {
         tone(260, 52, 0.48, 'sawtooth', 0.18, 0.08);
         noiseBurst(0.48, 0.26, 0.14, 650);
         tone(180, 44, 0.52, 'square', 0.14, 0.42);
         return;
       }
-      // Fallback dramatic sweep + boom
       tone(180, 920, 0.36, 'sawtooth', 0.13, 0);
       noiseBurst(0.38, 0.2, 0.34, 2400);
       tone(140, 48, 0.45, 'sawtooth', 0.16, 0.34);

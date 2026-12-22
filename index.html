@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>宝可梦数学大乱斗 · Memphis Math Brawl</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFD43B' stroke='%231C1B29' stroke-width='5'/%3E%3Cpolygon points='36,8 14,36 30,36 26,56 50,28 34,28' fill='%23FF4D8D' stroke='%231C1B29' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.loli.net" />
   <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Fredoka:wght@500;600;700&family=ZCOOL+KuaiLe&family=JetBrains+Mono:wght@600;800&display=swap" />
   <link rel="stylesheet" href="styles.css" />
@@ -110,6 +111,7 @@
         <div class="hero-versus hero-versus-3d" id="hero-versus">
           <div class="hv3d-stage-wrap">
             <div id="lobby-3d-stage" class="lobby-3d-stage" title="拖动左/右半区可360°旋转3D宝可梦"></div>
+            <div class="stage-loading-pill hidden" id="lobby-3d-loading">⏳ 加载 3D 模型中...</div>
             <div class="hv3d-vs-float">VS</div>
             <span class="hv3d-drag-hint">🖱️ 拖动可 360° 旋转查看原版 3D 模型</span>
           </div>
@@ -137,22 +139,36 @@
         </div>
       </section>
 
-      <!-- Dual Fighter Pickers -->
+      <!-- Dual Fighter Pickers (50 Pokémon with search + type filter) -->
       <section class="fighter-pickers">
         <div class="panel-card panel-player">
           <div class="panel-head">
-            <h2>🛡️ 选择我方宝可梦</h2>
-            <span class="panel-tag tag-cyan">10位角色任选</span>
+            <h2>🛡️ 选择我方宝可梦 <small class="count-pill" id="player-count">50</small></h2>
+            <div class="head-actions">
+              <span class="panel-tag tag-cyan">50位3D任选</span>
+              <button type="button" class="btn-chip-random" id="btn-random-player">🎲 随机我方</button>
+            </div>
           </div>
-          <div class="roster-grid" id="player-roster"></div>
+          <div class="roster-tools">
+            <input type="search" id="player-search" class="roster-search" placeholder="🔍 搜名字（如 烈空坐 / 路卡利欧 / 梦幻）" autocomplete="off" />
+            <div class="type-filter-bar" id="player-type-filter"></div>
+          </div>
+          <div class="roster-grid roster-scrollable" id="player-roster"></div>
         </div>
 
         <div class="panel-card panel-enemy">
           <div class="panel-head">
-            <h2>🔥 选择挑战对手</h2>
-            <button type="button" class="btn-chip-random" id="btn-random-enemy">🎲 随机对手</button>
+            <h2>🔥 选择挑战对手 <small class="count-pill count-pink" id="enemy-count">50</small></h2>
+            <div class="head-actions">
+              <span class="panel-tag tag-pink">50位3D任选</span>
+              <button type="button" class="btn-chip-random" id="btn-random-enemy">🎲 随机对手</button>
+            </div>
           </div>
-          <div class="roster-grid" id="enemy-roster"></div>
+          <div class="roster-tools">
+            <input type="search" id="enemy-search" class="roster-search" placeholder="🔍 搜对手名字（如 超梦 / 苍响 / 伊布）" autocomplete="off" />
+            <div class="type-filter-bar" id="enemy-type-filter"></div>
+          </div>
+          <div class="roster-grid roster-scrollable" id="enemy-roster"></div>
         </div>
       </section>
 

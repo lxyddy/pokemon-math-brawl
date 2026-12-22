@@ -350,9 +350,9 @@
 
   function getPortraitHtml(pokemon) {
     if (!pokemon) return '';
-    var url = thumbnailCache[pokemon.id];
+    var url = thumbnailCache[pokemon.id] || pokemon.thumbPath;
     if (url) {
-      return '<img class="poke-3d-thumb" src="' + url + '" alt="' + pokemon.name + '" draggable="false" />';
+      return '<img class="poke-3d-thumb" src="' + url + '" alt="' + pokemon.name + '" loading="lazy" draggable="false" />';
     }
     return pokemon.renderSvg();
   }
@@ -452,6 +452,16 @@
     lobby.camera.updateProjectionMatrix();
   }
 
+  var onLoadingChange = null;
+  var pendingLoads = 0;
+
+  function bumpLoading(delta) {
+    pendingLoads = Math.max(0, pendingLoads + delta);
+    if (typeof onLoadingChange === 'function') {
+      onLoadingChange(pendingLoads > 0);
+    }
+  }
+
   function swapLobbySlot(side, pokemon) {
     if (!lobby || !pokemon) return;
     var reqKey = side === 'player' ? 'playerReqId' : 'enemyReqId';
@@ -459,7 +469,9 @@
     var anchor = side === 'player' ? lobby.playerAnchor : lobby.enemyAnchor;
     var reqId = ++lobby[reqKey];
 
+    bumpLoading(1);
     loadModelInstance(pokemon).then(function (inst) {
+      bumpLoading(-1);
       if (!lobby || lobby[reqKey] !== reqId) return;
       if (lobby[instKey] && lobby[instKey].root.parent) {
         lobby[instKey].root.parent.remove(lobby[instKey].root);
@@ -474,6 +486,7 @@
         lobby.enemyYaw = -0.56;
       }
     }).catch(function (err) {
+      bumpLoading(-1);
       console.warn('[Pokemon3D] Lobby model failed:', pokemon.id, err);
     });
   }
@@ -839,9 +852,11 @@
 
   window.Pokemon3D = {
     isAvailable: function () { return hasThree; },
+    setLoadingListener: function (fn) { onLoadingChange = fn; },
     preRenderThumbnails: preRenderThumbnails,
     getPortraitHtml: getPortraitHtml,
     hasThumbnail: function (id) { return !!thumbnailCache[id]; },
+    loadModelInstance: loadModelInstance,
     mountLobby: mountLobby,
     setLobbyFighters: setLobbyFighters,
     pauseLobby: pauseLobby,

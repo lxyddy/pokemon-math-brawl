@@ -28,8 +28,12 @@
     fire: ['#FF3B30', '#FF7A00', '#FFD43B', '#FFF0B3'],
     water: ['#00D2D3', '#3B5BFF', '#90E0EF', '#FFFFFF'],
     grass: ['#2EE59D', '#14BA7A', '#FFD43B', '#B8F7D4'],
+    ice: ['#74C0FC', '#E3FAFC', '#3BC9DB', '#FFFFFF'],
+    dragon: ['#2B8A3E', '#FFD43B', '#4DABF7', '#FF7A00'],
+    fighting: ['#FF595E', '#FFD43B', '#FF922B', '#FFFFFF'],
     psychic: ['#9B5DE5', '#FF4D8D', '#00D2D3', '#FFFFFF'],
     ghost: ['#6F3FC2', '#9B5DE5', '#FF4D8D', '#1C1B29'],
+    dark: ['#343A40', '#9B5DE5', '#FF4D8D', '#FFD43B'],
     fairy: ['#FF4D8D', '#FF9EC2', '#FFD43B', '#00D2D3'],
     normal: ['#FFD43B', '#FF4D8D', '#00D2D3', '#2EE59D']
   };
@@ -884,6 +888,185 @@
     });
   }
 
+  // 11. Dragon Type: 苍穹龙陨·流星群 (Emerald Dragon Vortex + falling Draco Meteors!)
+  function ultDragon(a, b) {
+    var meteorCount = 0;
+    triggerDim('#102A24', 0.42);
+    effects.push({
+      t: 0,
+      dur: 1.32,
+      update: function (dt, c) {
+        var fade = this.t > 0.96 ? Math.max(0, (1.32 - this.t) / 0.36) : 1;
+        // Swirling dragon aura rings around opponent
+        c.save();
+        c.globalAlpha = fade * 0.85;
+        c.translate(b.x, b.y);
+        c.rotate(this.t * 5.8);
+        for (var i = 0; i < 3; i++) {
+          c.rotate((Math.PI * 2) / 3);
+          c.beginPath();
+          c.ellipse(0, 0, 120, 32, 0.3, 0, Math.PI * 2);
+          c.strokeStyle = i === 0 ? '#51CF66' : (i === 1 ? '#FFD43B' : '#4DABF7');
+          c.lineWidth = 8;
+          c.stroke();
+        }
+        c.restore();
+
+        // 5 giant flaming meteors raining diagonally from top-left sky!
+        var target = Math.min(5, Math.floor(this.t / 0.16) + 1);
+        while (meteorCount < target) {
+          meteorCount++;
+          var sx = b.x - 180 + (Math.random() - 0.5) * 180;
+          var sy = Math.max(20, b.y - 260);
+          var tx = b.x + (Math.random() - 0.5) * 80;
+          var ty = b.y + 18 + (Math.random() - 0.5) * 30;
+          spawnBeam(sx, sy, tx, ty, '#FF7A00', '#FFF3BF', 28, 18);
+          spawnRing(tx, ty, 150, meteorCount === 5 ? '#51CF66' : '#FFD43B', 12, 24);
+          triggerFlash('#FFE8CC', meteorCount === 5 ? 0.45 : 0.22);
+          for (var p = 0; p < 16; p++) {
+            var ang = Math.random() * Math.PI * 2;
+            var spd = 4 + Math.random() * 12;
+            spawnParticle({
+              x: tx, y: ty,
+              vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 3,
+              size: 7 + Math.random() * 10,
+              color: pick(['#51CF66', '#FFD43B', '#FF7A00', '#FF3B30']),
+              shape: Math.random() < 0.5 ? 'star' : 'triangle',
+              gravity: 0.22, maxLife: 28
+            });
+          }
+        }
+      }
+    });
+  }
+
+  // 12. Ice Type: 绝对零度·冰晶柱 (Blizzard snowstorm + 6 crystal ice pillars crashing down!)
+  function ultIce(a, b) {
+    var spikes = 0;
+    triggerDim('#0C3547', 0.36);
+    effects.push({
+      t: 0,
+      dur: 1.28,
+      update: function (dt, c) {
+        if (Math.random() < 0.95) {
+          spawnParticle({
+            x: b.x + (Math.random() - 0.5) * 360,
+            y: Math.max(10, b.y - 240),
+            vx: 4 + Math.random() * 6,
+            vy: 8 + Math.random() * 7,
+            size: 6 + Math.random() * 8,
+            color: pick(['#FFFFFF', '#E3FAFC', '#74C0FC', '#3BC9DB']),
+            shape: 'star',
+            gravity: 0.08, maxLife: 34
+          });
+        }
+        var target = Math.min(6, Math.floor(this.t / 0.13) + 1);
+        while (spikes < target) {
+          spikes++;
+          var x = b.x + (spikes - 3.5) * 34;
+          spawnBeam(x, b.y + 54, x, b.y - 125 - Math.random() * 45, '#3BC9DB', '#FFFFFF', 22, 24);
+          spawnRing(x, b.y + 30, 88, '#E3FAFC', 8, 20);
+          triggerFlash('#E3FAFC', 0.22);
+        }
+      }
+    });
+  }
+
+  // 13. Fighting Type: 波导爆发·疾风连环拳 (Aura Sphere + rapid golden impact punches!)
+  function ultFighting(a, b) {
+    var punches = 0;
+    triggerDim('#3B1D1A', 0.3);
+    effects.push({
+      t: 0,
+      dur: 1.22,
+      update: function (dt, c) {
+        if (this.t < 0.34) {
+          var p = this.t / 0.34;
+          var ox = a.x + (b.x - a.x) * p;
+          var oy = a.y + (b.y - a.y) * p;
+          c.save();
+          c.beginPath(); c.arc(ox, oy, 30 + Math.sin(p * 18) * 5, 0, Math.PI * 2);
+          c.fillStyle = '#228BE6'; c.fill();
+          c.lineWidth = 5; c.strokeStyle = '#FFD43B'; c.stroke();
+          c.beginPath(); c.arc(ox, oy, 16, 0, Math.PI * 2);
+          c.fillStyle = '#FFFFFF'; c.fill();
+          c.restore();
+        }
+        if (this.t >= 0.26) {
+          var target = Math.min(6, Math.floor((this.t - 0.26) / 0.12) + 1);
+          while (punches < target) {
+            punches++;
+            var px = b.x + (Math.random() - 0.5) * 90;
+            var py = b.y + (Math.random() - 0.5) * 80;
+            spawnRing(px, py, punches === 6 ? 190 : 105, punches === 6 ? '#FFD43B' : '#FF595E', 12, 20);
+            triggerFlash('#FFF3BF', punches === 6 ? 0.42 : 0.16);
+            for (var s = 0; s < 12; s++) {
+              var ang = Math.random() * Math.PI * 2;
+              spawnParticle({
+                x: px, y: py,
+                vx: Math.cos(ang) * (5 + Math.random() * 10),
+                vy: Math.sin(ang) * (5 + Math.random() * 10),
+                size: 7 + Math.random() * 9,
+                color: pick(['#FFD43B', '#FF595E', '#228BE6', '#FFFFFF']),
+                shape: Math.random() < 0.5 ? 'star' : 'triangle',
+                gravity: 0.12, maxLife: 20
+              });
+            }
+          }
+          if (this.t < 0.92) {
+            c.save();
+            c.translate(b.x, b.y - 78);
+            c.rotate(-0.1);
+            c.font = '900 46px "Fredoka", sans-serif';
+            c.textAlign = 'center';
+            c.lineWidth = 8; c.strokeStyle = '#1C1B29'; c.strokeText('ORA!', 0, 0);
+            c.fillStyle = '#FFD43B'; c.fillText('ORA!', 0, 0);
+            c.restore();
+          }
+        }
+      }
+    });
+  }
+
+  // 14. Dark Type: 深渊新月·暗影连斩 (Abyss vortex + giant crescent slashes!)
+  function ultDark(a, b) {
+    var slashes = 0;
+    triggerDim('#0D0D1A', 0.5);
+    effects.push({
+      t: 0,
+      dur: 1.28,
+      update: function (dt, c) {
+        var fade = this.t > 0.94 ? Math.max(0, (1.28 - this.t) / 0.34) : 1;
+        c.save();
+        c.globalAlpha = fade * 0.85;
+        c.translate(b.x, b.y);
+        c.rotate(this.t * 4.5);
+        c.beginPath(); c.arc(0, 0, 112, 0.3, Math.PI * 1.65);
+        c.strokeStyle = '#9B5DE5'; c.lineWidth = 22; c.lineCap = 'round'; c.stroke();
+        c.strokeStyle = '#FF4D8D'; c.lineWidth = 9; c.stroke();
+        c.restore();
+
+        var target = Math.min(5, Math.floor(this.t / 0.16) + 1);
+        while (slashes < target) {
+          slashes++;
+          var ang = (slashes % 2 === 0 ? 0.55 : -0.55);
+          spawnBeam(b.x - Math.cos(ang) * 165, b.y - Math.sin(ang) * 145, b.x + Math.cos(ang) * 165, b.y + Math.sin(ang) * 145, '#495057', '#FF4D8D', 26, 16);
+          spawnRing(b.x, b.y, 130, '#9B5DE5', 10, 20);
+          triggerFlash('#E5DBFF', 0.2);
+          for (var p = 0; p < 10; p++) {
+            spawnParticle({
+              x: b.x + (Math.random() - 0.5) * 60, y: b.y + (Math.random() - 0.5) * 60,
+              vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 14,
+              size: 8 + Math.random() * 9,
+              color: pick(['#212529', '#9B5DE5', '#FF4D8D', '#FFD43B']),
+              shape: 'triangle', gravity: 0.1, maxLife: 24
+            });
+          }
+        }
+      }
+    });
+  }
+
   var ULTIMATE_MAP = {
     pikachu: ultPikachu,
     charizard: ultCharizard,
@@ -895,6 +1078,21 @@
     snorlax: ultSnorlax,
     mewtwo: ultMewtwo,
     greninja: ultGreninja
+  };
+
+  var TYPE_ULTIMATE_MAP = {
+    electric: ultPikachu,
+    fire: ultCharizard,
+    water: ultSquirtle,
+    grass: ultBulbasaur,
+    ice: ultIce,
+    dragon: ultDragon,
+    fighting: ultFighting,
+    psychic: ultMewtwo,
+    ghost: ultGengar,
+    dark: ultDark,
+    fairy: ultJigglypuff,
+    normal: ultEevee
   };
 
   /* ---------- Frame Update & Draw Loop ---------- */
@@ -1044,8 +1242,9 @@
     var a = getCenter(fromTarget, width * 0.28, height * 0.35);
     var b = getCenter(toTarget, width * 0.72, height * 0.35);
 
-    if (tier === 'ultimate' && pokemonId && ULTIMATE_MAP[pokemonId]) {
-      ULTIMATE_MAP[pokemonId](a, b);
+    if (tier === 'ultimate') {
+      var fn = (pokemonId && ULTIMATE_MAP[pokemonId]) || TYPE_ULTIMATE_MAP[type] || ultEevee;
+      fn(a, b);
       startLoop();
       return;
     }

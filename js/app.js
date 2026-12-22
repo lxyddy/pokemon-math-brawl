@@ -52,6 +52,10 @@
 
   var stats = loadJson(STATS_KEY, defaultStats);
   var prefs = loadJson(PREFS_KEY, defaultPrefs);
+  var rosterFilters = {
+    player: { type: 'all', query: '' },
+    enemy: { type: 'all', query: '' }
+  };
 
   var battle = null;
   var activeTimers = [];
@@ -151,10 +155,58 @@
     });
   }
 
-  function renderRosterGrid(containerId, selectedId, onPick) {
+  function renderTypeFilterBar(containerId, side) {
+    var wrap = $(containerId);
+    if (!wrap || !window.POKEMON_TYPES) return;
+    wrap.innerHTML = '';
+    var activeType = rosterFilters[side].type;
+    POKEMON_TYPES.forEach(function (t) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tf-pill' + (activeType === t.id ? ' is-active' : '');
+      btn.style.background = activeType === t.id ? '' : (t.color + '44');
+      btn.textContent = t.icon + t.label;
+      btn.addEventListener('click', function () {
+        SoundFX.click();
+        rosterFilters[side].type = t.id;
+        renderLobbyRoster(side);
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function getFilteredRoster(side) {
+    var f = rosterFilters[side];
+    var q = (f.query || '').trim().toLowerCase();
+    return POKEMON_ROSTER.filter(function (p) {
+      if (f.type !== 'all' && p.type !== f.type) return false;
+      if (!q) return true;
+      return p.name.toLowerCase().indexOf(q) >= 0 ||
+             (p.enName && p.enName.toLowerCase().indexOf(q) >= 0) ||
+             p.typeLabel.indexOf(q) >= 0 ||
+             String(p.dexId) === q;
+    });
+  }
+
+  function renderLobbyRoster(side, scrollSelected) {
+    var isPlayer = side === 'player';
+    var containerId = isPlayer ? 'player-roster' : 'enemy-roster';
+    var filterBarId = isPlayer ? 'player-type-filter' : 'enemy-type-filter';
+    var countId = isPlayer ? 'player-count' : 'enemy-count';
+    var selectedId = isPlayer ? prefs.playerId : prefs.enemyId;
+
+    renderTypeFilterBar(filterBarId, side);
+    var list = getFilteredRoster(side);
+    if ($(countId)) $(countId).textContent = list.length;
+
     var container = $(containerId);
     container.innerHTML = '';
-    POKEMON_ROSTER.forEach(function (p) {
+    if (list.length === 0) {
+      container.innerHTML = '<div class="roster-empty">没有找到匹配的宝可梦，换个关键词或点「全部」试试！</div>';
+      return;
+    }
+
+    list.forEach(function (p) {
       var card = document.createElement('button');
       card.type = 'button';
       card.className = 'poke-card' + (p.id === selectedId ? ' is-selected' : '');
@@ -167,29 +219,25 @@
         '<span class="poke-card-type" style="background:' + p.color + '33">' + p.typeLabel + '</span>';
       card.addEventListener('click', function () {
         SoundFX.selectPokemon(p.cryPitch);
-        onPick(p.id);
+        if (isPlayer) prefs.playerId = p.id;
+        else prefs.enemyId = p.id;
+        saveJson(PREFS_KEY, prefs);
+        renderLobbyState();
       });
       container.appendChild(card);
     });
+
+    if (scrollSelected) {
+      var sel = container.querySelector('.poke-card.is-selected');
+      if (sel && typeof sel.scrollIntoView === 'function') {
+        sel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
   }
 
-  function refreshThumbInDom(pokeId, dataUrl) {
-    document.querySelectorAll('.poke-card[data-poke-id="' + pokeId + '"] .poke-portrait-slot').forEach(function (slot) {
-      slot.innerHTML = '<img class="poke-3d-thumb" src="' + dataUrl + '" alt="' + pokeId + '" draggable="false" />';
-    });
-  }
-
-  function renderLobbyState() {
-    renderRosterGrid('player-roster', prefs.playerId, function (id) {
-      prefs.playerId = id;
-      saveJson(PREFS_KEY, prefs);
-      renderLobbyState();
-    });
-    renderRosterGrid('enemy-roster', prefs.enemyId, function (id) {
-      prefs.enemyId = id;
-      saveJson(PREFS_KEY, prefs);
-      renderLobbyState();
-    });
+  function renderLobbyState(scrollSide) {
+    renderLobbyRoster('player', scrollSide === 'player' || scrollSide === 'both');
+    renderLobbyRoster('enemy', scrollSide === 'enemy' || scrollSide === 'both');
 
     // Update live 3D VS showcase + nameplates
     var pPoke = getPokemonById(prefs.playerId);
@@ -798,7 +846,7 @@
       pSprite.classList.add('anim-lunge-right');
 
       // Elemental sound + Canvas VFX anchored directly to 3D models
-      if (isUlt) SoundFX.attackUltimate(battle.player.id);
+      if (isUlt) SoundFX.attackUltimate(battle.player.id, battle.player.type);
       else if (isMed) SoundFX.attackMedium();
       else SoundFX.attackSmall();
 
@@ -1235,14 +1283,46 @@
       if (e.target === $('modal-overlay')) closeModal();
     });
 
+    // Lobby search inputs
+    if ($('player-search')) {
+      $('player-search').addEventListener('input', function (e) {
+        rosterFilters.player.query = e.target.value || '';
+        renderLobbyRoster('player');
+      });
+    }
+    if ($('enemy-search')) {
+      $('enemy-search').addEventListener('input', function (e) {
+        rosterFilters.enemy.query = e.target.value || '';
+        renderLobbyRoster('enemy');
+      });
+    }
+
     // Lobby randomizers
+    if ($('btn-random-player')) {
+      $('btn-random-player').addEventListener('click', function () {
+        var candidates = POKEMON_ROSTER.filter(function (p) { return p.id !== prefs.playerId; });
+        var pick = candidates[Math.floor(Math.random() * candidates.length)];
+        SoundFX.selectPokemon(pick.cryPitch);
+        prefs.playerId = pick.id;
+        rosterFilters.player.type = 'all';
+        rosterFilters.player.query = '';
+        if ($('player-search')) $('player-search').value = '';
+        saveJson(PREFS_KEY, prefs);
+        renderLobbyState('player');
+        toast('🎲 随机我方：' + pick.name + '！', 'cyan');
+      });
+    }
+
     $('btn-random-enemy').addEventListener('click', function () {
       var candidates = POKEMON_ROSTER.filter(function (p) { return p.id !== prefs.enemyId; });
       var pick = candidates[Math.floor(Math.random() * candidates.length)];
       SoundFX.selectPokemon(pick.cryPitch);
       prefs.enemyId = pick.id;
+      rosterFilters.enemy.type = 'all';
+      rosterFilters.enemy.query = '';
+      if ($('enemy-search')) $('enemy-search').value = '';
       saveJson(PREFS_KEY, prefs);
-      renderLobbyState();
+      renderLobbyState('enemy');
       toast('🎲 随机对手：' + pick.name + '！', 'pink');
     });
 
@@ -1252,9 +1332,13 @@
       if (eIdx === pIdx) eIdx = (pIdx + 1) % POKEMON_ROSTER.length;
       prefs.playerId = POKEMON_ROSTER[pIdx].id;
       prefs.enemyId = POKEMON_ROSTER[eIdx].id;
+      rosterFilters.player = { type: 'all', query: '' };
+      rosterFilters.enemy = { type: 'all', query: '' };
+      if ($('player-search')) $('player-search').value = '';
+      if ($('enemy-search')) $('enemy-search').value = '';
       SoundFX.selectPokemon(POKEMON_ROSTER[pIdx].cryPitch);
       saveJson(PREFS_KEY, prefs);
-      renderLobbyState();
+      renderLobbyState('both');
     });
 
     // Battle Mode / Op / Pace chips
@@ -1348,11 +1432,14 @@
   function init() {
     updateHud();
     renderTierButtons();
+    if (window.Pokemon3D && Pokemon3D.setLoadingListener) {
+      Pokemon3D.setLoadingListener(function (loading) {
+        var pill = $('lobby-3d-loading');
+        if (pill) pill.classList.toggle('hidden', !loading);
+      });
+    }
     renderLobbyState();
     bindEvents();
-    if (window.Pokemon3D && Pokemon3D.isAvailable()) {
-      Pokemon3D.preRenderThumbnails(POKEMON_ROSTER, refreshThumbInDom);
-    }
   }
 
   if (document.readyState === 'loading') {
